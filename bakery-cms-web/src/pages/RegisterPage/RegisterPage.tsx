@@ -5,7 +5,7 @@
 
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Form, Input, Button, Typography, Alert, Card, Progress, Space } from 'antd';
+import { Form, Input, Button, Typography, Alert, Card, Progress, Space, Checkbox } from 'antd';
 import {
   MailOutlined,
   LockOutlined,
@@ -50,6 +50,7 @@ export const RegisterPage: React.FC = () => {
     password: string;
     firstName: string;
     lastName: string;
+    acceptTerms: boolean;
   }) => {
     try {
       setError(null);
@@ -58,8 +59,9 @@ export const RegisterPage: React.FC = () => {
         password: values.password,
         firstName: values.firstName,
         lastName: values.lastName,
+        acceptTerms: values.acceptTerms,
       });
-      navigate('/', { replace: true });
+      navigate('/login', { replace: true });
     } catch (err: any) {
       const errorMessage =
         err.response?.data?.error?.message ||
@@ -263,6 +265,21 @@ export const RegisterPage: React.FC = () => {
               autoComplete="new-password"
               disabled={isLoading}
             />
+          </Form.Item>
+
+          <Form.Item
+            name="acceptTerms"
+            valuePropName="checked"
+            rules={[
+              {
+                validator: (_, value: boolean) =>
+                  value
+                    ? Promise.resolve()
+                    : Promise.reject(new Error(t('auth.register.acceptTermsRequired'))),
+              },
+            ]}
+          >
+            <Checkbox disabled={isLoading}>{t('auth.register.acceptTerms')}</Checkbox>
           </Form.Item>
 
           <Form.Item style={{ marginBottom: 16 }}>

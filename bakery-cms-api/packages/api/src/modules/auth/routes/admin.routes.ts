@@ -9,6 +9,7 @@ import { createUserRepository } from '../repositories/user.repository';
 import { createAuthSessionRepository } from '../repositories/auth-session.repository';
 import { createAdminService } from '../services/admin.service';
 import { createAdminHandlers } from '../controllers/admin.controller';
+import { authenticateJWT } from '../../../middleware';
 import { requireAdmin } from '../../../middleware/rbac.middleware';
 import { validateBody } from '../../../middleware/validation';
 import Joi from 'joi';
@@ -58,8 +59,8 @@ export const createAdminRouter = (): Router => {
   const adminService = createAdminService(userRepository, authSessionRepository);
   const handlers = createAdminHandlers(adminService);
 
-  // All admin routes require admin role
-  router.use(requireAdmin as any);
+  // All admin routes require authentication before role authorization.
+  router.use(authenticateJWT as any, requireAdmin as any);
 
   /**
    * GET /admin/users

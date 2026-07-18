@@ -26,10 +26,6 @@ const antdLocales: Record<SupportedLanguage, typeof enUS> = {
   vi: viVN,
 };
 
-// TEMPORARY TEST: Verify @bakery-cms/common import resolution
-import { UserRole, PaymentMethod } from '@bakery-cms/common';
-console.log('Test import successful:', { UserRole, PaymentMethod });
-
 // Lazy load all page components for code splitting
 const LoginPage = lazy(() =>
   import('./pages/LoginPage/LoginPage').then((module) => ({
@@ -139,7 +135,7 @@ export const App = (): React.JSX.Element => {
       <ConfigProvider theme={theme} locale={antdLocale}>
         <AntApp>
           <NotificationBridge />
-          <Router>
+          <Router future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
             <Suspense fallback={<LoadingSpinner fullScreen />}>
               <Routes>
                 {/* Public routes */}

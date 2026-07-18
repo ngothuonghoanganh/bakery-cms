@@ -57,6 +57,7 @@ export const ResetPasswordPage: React.FC = () => {
       await authService.resetPassword({
         token,
         newPassword: values.password,
+        confirmPassword: values.confirmPassword,
       });
       setSuccess(true);
     } catch (err: any) {

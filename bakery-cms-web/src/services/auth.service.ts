@@ -51,6 +51,7 @@ export interface RegisterRequest {
   password: string;
   firstName: string;
   lastName: string;
+  acceptTerms: boolean;
 }
 
 /**
@@ -82,6 +83,7 @@ export interface ForgotPasswordRequest {
 export interface ResetPasswordRequest {
   token: string;
   newPassword: string;
+  confirmPassword: string;
 }
 
 /**
@@ -97,8 +99,8 @@ export interface PasswordValidationResult {
 /**
  * Register new user
  */
-export const register = async (data: RegisterRequest): Promise<LoginResponse> => {
-  const response = await apiClient.post<{ success: boolean; data: LoginResponse }>(
+export const register = async (data: RegisterRequest): Promise<User> => {
+  const response = await apiClient.post<{ success: boolean; data: User }>(
     '/auth/register',
     data
   );
@@ -165,14 +167,14 @@ export const resetPassword = async (data: ResetPasswordRequest): Promise<void> =
  * Verify email with token
  */
 export const verifyEmail = async (token: string): Promise<void> => {
-  await apiClient.get(`/auth/verify-email?token=${token}`);
+  await apiClient.post('/auth/verify-email', { token });
 };
 
 /**
  * Get current user profile
  */
 export const getCurrentUser = async (): Promise<User> => {
-  const response = await apiClient.get<{ success: boolean; data: User }>('/auth/me');
+  const response = await apiClient.get<{ success: boolean; data: User }>('/auth/profile');
   return response.data.data;
 };
 

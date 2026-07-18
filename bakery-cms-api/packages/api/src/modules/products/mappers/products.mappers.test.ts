@@ -18,6 +18,7 @@ describe('Products Mappers', () => {
     it('should map ProductModel to ProductResponseDto', () => {
       const model = {
         id: '123e4567-e89b-12d3-a456-426614174000',
+        productCode: 'PROD-COOKIE-001',
         name: 'Chocolate Chip Cookie',
         description: 'Delicious cookies',
         price: 25000,
@@ -33,6 +34,7 @@ describe('Products Mappers', () => {
 
       expect(dto).toMatchObject({
         id: '123e4567-e89b-12d3-a456-426614174000',
+        productCode: 'PROD-COOKIE-001',
         name: 'Chocolate Chip Cookie',
         description: 'Delicious cookies',
         price: 25000,

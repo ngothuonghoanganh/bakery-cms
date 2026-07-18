@@ -127,11 +127,13 @@ export const initPaymentModel = (sequelize: Sequelize): typeof PaymentModel => {
       scopes: {
         withDeleted: {
           where: {},
+          paranoid: false,
         },
         onlyDeleted: {
           where: {
             deletedAt: { [Op.ne]: null },
           },
+          paranoid: false,
         },
       },
       indexes: [

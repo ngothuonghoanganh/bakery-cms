@@ -155,11 +155,13 @@ export const initOrderModel = (sequelize: Sequelize): typeof OrderModel => {
       scopes: {
         withDeleted: {
           where: {},
+          paranoid: false,
         },
         onlyDeleted: {
           where: {
             deletedAt: { [Op.ne]: null },
           },
+          paranoid: false,
         },
       },
       indexes: [

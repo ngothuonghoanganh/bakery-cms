@@ -4,7 +4,12 @@
  */
 
 import axios, { AxiosError } from 'axios';
-import type { AxiosInstance, InternalAxiosRequestConfig, AxiosResponse } from 'axios';
+import type {
+  AxiosInstance,
+  AxiosRequestConfig,
+  InternalAxiosRequestConfig,
+  AxiosResponse,
+} from 'axios';
 import {
   ErrorCode,
   createNetworkError,
@@ -19,6 +24,9 @@ import { useNotificationStore } from '@/stores/notificationStore';
  */
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:3000/api/v1';
 const API_TIMEOUT = Number(import.meta.env.VITE_API_TIMEOUT) || 10000;
+const API_GET_CACHE_TTL_MS = Number(import.meta.env.VITE_API_GET_CACHE_TTL_MS) || 1500;
+const API_GET_CACHE_MAX_ENTRIES = Number(import.meta.env.VITE_API_GET_CACHE_MAX_ENTRIES) || 100;
+const CACHE_BYPASS_HEADER = 'x-skip-api-cache';
 const PUBLIC_AUTH_ENDPOINT_PREFIXES = [
   '/auth/login',
   '/auth/register',
@@ -30,8 +38,151 @@ const PUBLIC_AUTH_ENDPOINT_PREFIXES = [
 ];
 
 type RetryableRequestConfig = InternalAxiosRequestConfig & { _retry?: boolean };
+type CacheableAxiosRequestConfig<D = unknown> = AxiosRequestConfig<D> & {
+  readonly skipCache?: boolean;
+};
+type GetCacheEntry = {
+  readonly expiresAt: number;
+  readonly response: AxiosResponse<unknown>;
+};
 
 let refreshAuthPromise: Promise<string | null> | null = null;
+
+const getCache = new Map<string, GetCacheEntry>();
+const inFlightGetRequests = new Map<string, Promise<AxiosResponse<unknown>>>();
+let getCacheVersion = 0;
+
+const normalizeForCacheKey = (value: unknown): unknown => {
+  if (value === undefined || typeof value === 'function') {
+    return undefined;
+  }
+
+  if (value === null) {
+    return null;
+  }
+
+  if (value instanceof Date) {
+    return value.toISOString();
+  }
+
+  if (Array.isArray(value)) {
+    return value.map((item) => normalizeForCacheKey(item));
+  }
+
+  if (typeof value === 'object') {
+    const entries = Object.entries(value as Record<string, unknown>)
+      .map(([key, nestedValue]) => [key, normalizeForCacheKey(nestedValue)] as const)
+      .filter(([, nestedValue]) => nestedValue !== undefined)
+      .sort(([a], [b]) => a.localeCompare(b));
+
+    return Object.fromEntries(entries);
+  }
+
+  return value;
+};
+
+const buildGetCacheKey = (url: string, config?: AxiosRequestConfig): string =>
+  JSON.stringify({
+    baseURL: config?.baseURL ?? API_BASE_URL,
+    url,
+    params: normalizeForCacheKey(config?.params),
+    token: useAuthStore.getState().token ?? '',
+  });
+
+const clearGetCache = (): void => {
+  getCacheVersion += 1;
+  getCache.clear();
+  inFlightGetRequests.clear();
+};
+
+const trimGetCache = (): void => {
+  if (getCache.size <= API_GET_CACHE_MAX_ENTRIES) {
+    return;
+  }
+
+  const overflow = getCache.size - API_GET_CACHE_MAX_ENTRIES;
+  const keysToDelete = Array.from(getCache.keys()).slice(0, overflow);
+  keysToDelete.forEach((key) => getCache.delete(key));
+};
+
+const isSkipCacheHeaderEnabled = (headers?: AxiosRequestConfig['headers']): boolean => {
+  if (!headers) {
+    return false;
+  }
+
+  const headerRecord = headers as Record<string, unknown>;
+  return (
+    headerRecord[CACHE_BYPASS_HEADER] === true ||
+    headerRecord[CACHE_BYPASS_HEADER] === 'true' ||
+    headerRecord[CACHE_BYPASS_HEADER.toUpperCase()] === true ||
+    headerRecord[CACHE_BYPASS_HEADER.toUpperCase()] === 'true'
+  );
+};
+
+const shouldCacheGetRequest = <D>(
+  config?: CacheableAxiosRequestConfig<D>
+): config is CacheableAxiosRequestConfig<D> => {
+  if (!config) {
+    return true;
+  }
+
+  if (config.skipCache || isSkipCacheHeaderEnabled(config.headers)) {
+    return false;
+  }
+
+  return !config.responseType || config.responseType === 'json';
+};
+
+const installGetDedupeCache = (client: AxiosInstance): void => {
+  const originalGet = client.get.bind(client);
+
+  client.get = (<T = unknown, R = AxiosResponse<T>, D = unknown>(
+    url: string,
+    config?: CacheableAxiosRequestConfig<D>
+  ): Promise<R> => {
+    if (!shouldCacheGetRequest(config) || API_GET_CACHE_TTL_MS <= 0) {
+      return originalGet<T, R, D>(url, config);
+    }
+
+    const cacheKey = buildGetCacheKey(url, config);
+    const now = Date.now();
+    const cached = getCache.get(cacheKey);
+
+    if (cached && cached.expiresAt > now) {
+      return Promise.resolve(cached.response as R);
+    }
+
+    if (cached) {
+      getCache.delete(cacheKey);
+    }
+
+    const inFlightRequest = inFlightGetRequests.get(cacheKey);
+    if (inFlightRequest) {
+      return inFlightRequest as Promise<R>;
+    }
+
+    const cacheVersionAtRequest = getCacheVersion;
+    const request = originalGet<T, R, D>(url, config)
+      .then((response) => {
+        if (cacheVersionAtRequest === getCacheVersion) {
+          getCache.set(cacheKey, {
+            expiresAt: Date.now() + API_GET_CACHE_TTL_MS,
+            response: response as AxiosResponse<unknown>,
+          });
+          trimGetCache();
+        }
+        return response;
+      })
+      .finally(() => {
+        if (inFlightGetRequests.get(cacheKey) === request) {
+          inFlightGetRequests.delete(cacheKey);
+        }
+      });
+
+    inFlightGetRequests.set(cacheKey, request as Promise<AxiosResponse<unknown>>);
+    return request;
+  }) as AxiosInstance['get'];
+};
 
 const getRequestUrl = (config?: InternalAxiosRequestConfig): string => {
   return config?.url ?? '';
@@ -92,14 +243,6 @@ const createAPIClient = (): AxiosInstance => {
         config.headers.Authorization = `Bearer ${authState.token}`;
       }
 
-      // Add timestamp to prevent caching
-      const timestamp = new Date().getTime();
-      if (config.params) {
-        config.params._t = timestamp;
-      } else {
-        config.params = { _t: timestamp };
-      }
-
       // Log requests in development
       if (import.meta.env.DEV) {
         console.log(`[API Request] ${config.method?.toUpperCase()} ${config.url}`, config.params);
@@ -115,6 +258,11 @@ const createAPIClient = (): AxiosInstance => {
   // Response interceptor
   client.interceptors.response.use(
     (response: AxiosResponse): AxiosResponse => {
+      const method = response.config.method?.toLowerCase();
+      if (method && method !== 'get') {
+        clearGetCache();
+      }
+
       // Log responses in development
       if (import.meta.env.DEV) {
         console.log(
@@ -165,6 +313,8 @@ const createAPIClient = (): AxiosInstance => {
       return Promise.reject(error);
     }
   );
+
+  installGetDedupeCache(client);
 
   return client;
 };

@@ -7,7 +7,7 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({ children, onReset }) =
   return (
     <Card
       style={{ marginBottom: 16 }}
-      bodyStyle={{ padding: 16 }}
+      styles={{ body: { padding: 16 } }}
       extra={
         onReset && (
           <Button icon={<ReloadOutlined />} onClick={onReset}>

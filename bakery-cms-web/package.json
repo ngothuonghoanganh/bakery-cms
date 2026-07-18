@@ -12,12 +12,13 @@
     "format": "prettier --write \"src/**/*.{ts,tsx,css,json}\"",
     "format:check": "prettier --check \"src/**/*.{ts,tsx,css,json}\"",
     "type-check": "tsc --noEmit",
-    "test": "vitest",
+    "test": "vitest run --passWithNoTests",
     "test:ui": "vitest --ui",
-    "test:coverage": "vitest run --coverage"
+    "test:coverage": "vitest run --coverage --passWithNoTests"
   },
   "dependencies": {
     "@ant-design/icons": "^5.2.6",
+    "@ant-design/v5-patch-for-react-19": "^1.0.3",
     "@bakery-cms/common": "*",
     "antd": "^5.12.0",
     "axios": "^1.6.2",

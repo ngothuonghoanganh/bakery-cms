@@ -7,9 +7,16 @@ module.exports = {
     '**/?(*.)+(spec|test).+(ts|tsx|js)',
   ],
   transform: {
-    '^.+\\.(ts|tsx)$': 'ts-jest',
+    '^.+\\.(ts|tsx)$': ['ts-jest', {
+      tsconfig: {
+        esModuleInterop: true,
+        allowSyntheticDefaultImports: true,
+      },
+    }],
   },
   testPathIgnorePatterns: [
+    '/node_modules/',
+    '/dist/',
     '<rootDir>/packages/.*/dist/',
     '<rootDir>/packages/api/src/__tests__/soft-delete-integration.test.ts',
   ],
@@ -36,14 +43,6 @@ module.exports = {
     '^@bakery-cms/api(.*)$': '<rootDir>/packages/api/src$1',
   },
   moduleFileExtensions: ['ts', 'tsx', 'js', 'jsx', 'json', 'node'],
-  globals: {
-    'ts-jest': {
-      tsconfig: {
-        esModuleInterop: true,
-        allowSyntheticDefaultImports: true,
-      },
-    },
-  },
   verbose: true,
   testTimeout: 10000,
   clearMocks: true,

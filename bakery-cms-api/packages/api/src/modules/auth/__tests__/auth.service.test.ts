@@ -378,7 +378,12 @@ describe('AuthService', () => {
 
       // Assert
       expect(result.isErr()).toBe(true);
-      expect(mockUserRepository.findByEmail).toHaveBeenCalledWith('newuser@example.com');
+      if (result.isErr()) {
+        expect(result.error.message).toContain('accept the terms');
+        expect(result.error.statusCode).toBe(400);
+      }
+      expect(mockUserRepository.findByEmail).not.toHaveBeenCalled();
+      expect(mockUserRepository.create).not.toHaveBeenCalled();
     });
   });
 

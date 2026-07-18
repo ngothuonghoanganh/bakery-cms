@@ -19,6 +19,7 @@ export interface StockItemFormValues {
 export interface StockItemListProps {
   stockItems: StockItem[];
   loading: boolean;
+  refreshing?: boolean;
   pagination: {
     current: number;
     pageSize: number;
@@ -27,6 +28,7 @@ export interface StockItemListProps {
   filters: StockItemFilters;
   onFiltersChange: (filters: StockItemFilters) => void;
   onTableChange: (pagination: { current: number; pageSize: number }, filters: unknown, sorter: unknown) => void;
+  onRefresh?: () => void;
   onCreateClick: () => void;
   onDelete: (id: string) => Promise<void>;
   onView: (id: string) => void;

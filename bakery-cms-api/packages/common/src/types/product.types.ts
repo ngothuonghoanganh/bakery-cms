@@ -11,6 +11,7 @@ import { AppError } from './error.types';
  */
 export type Product = {
   readonly id: string;
+  readonly productCode: string;
   readonly name: string;
   readonly description: string | null;
   readonly price: number;

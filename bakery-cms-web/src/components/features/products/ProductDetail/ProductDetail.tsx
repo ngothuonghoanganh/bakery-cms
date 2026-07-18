@@ -17,21 +17,24 @@ const getStatusColor = (status: string) => {
   return colorMap[status] || 'default';
 };
 
-const getBusinessTypeKey = (type: string): string => {
-  const keyMap: Record<string, 'madeToOrder' | 'readyToSell' | 'both'> = {
+type BusinessTypeTranslationKey = 'madeToOrder' | 'readyToSell' | 'both';
+type ProductStatusTranslationKey = 'available' | 'outOfStock';
+
+const getBusinessTypeKey = (type: string): BusinessTypeTranslationKey => {
+  const keyMap: Record<string, BusinessTypeTranslationKey> = {
     [BusinessType.MADE_TO_ORDER]: 'madeToOrder',
     [BusinessType.READY_TO_SELL]: 'readyToSell',
     [BusinessType.BOTH]: 'both',
   };
-  return keyMap[type] || type;
+  return keyMap[type] || 'madeToOrder';
 };
 
-const getStatusKey = (status: string): string => {
-  const keyMap: Record<string, 'available' | 'outOfStock'> = {
+const getStatusKey = (status: string): ProductStatusTranslationKey => {
+  const keyMap: Record<string, ProductStatusTranslationKey> = {
     [ProductStatus.AVAILABLE]: 'available',
     [ProductStatus.OUT_OF_STOCK]: 'outOfStock',
   };
-  return keyMap[status] || status;
+  return keyMap[status] || 'available';
 };
 
 const getProductTypeKey = (type: string): 'single' | 'combo' => {

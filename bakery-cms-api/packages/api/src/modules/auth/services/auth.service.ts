@@ -139,6 +139,11 @@ export const createAuthService = (
         user.loginAttempts = 0;
       }
 
+      if (!user.isActive) {
+        logger.warn('Login failed: account not active', { userId: user.id, status: user.status });
+        return err(createAuthorizationError('Account status not valid for login'));
+      }
+
       // For OAuth users, password login is not allowed
       if (user.isOAuthUser) {
         logger.warn('Login failed: OAuth user attempted password login', { userId: user.id });
@@ -260,6 +265,11 @@ export const createAuthService = (
   const register = async (dto: RegisterRequestDto): Promise<Result<UserResponseDto, AppError>> => {
     try {
       logger.info('User registration attempt', { email: dto.email });
+
+      if (dto.acceptTerms !== true) {
+        logger.warn('Registration failed: terms not accepted', { email: dto.email });
+        return err(createInvalidInputError('You must accept the terms and conditions'));
+      }
 
       // Check if user already exists
       const existingUser = await userRepository.findByEmail(dto.email);

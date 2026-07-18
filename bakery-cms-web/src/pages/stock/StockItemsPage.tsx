@@ -21,6 +21,21 @@ import type { StockItemFilters } from '@/types/models/stock.model';
 import type { StockItemFormValues } from '@/components/features/stock/StockItemList/StockItemList.types';
 import type { StockItem } from '@/types/models/stock.model';
 
+const normalizeStockFilters = (filters: StockItemFilters): StockItemFilters => ({
+  ...filters,
+  search: filters.search?.trim() || undefined,
+});
+
+const areStockFiltersEqual = (
+  left: StockItemFilters,
+  right: StockItemFilters
+): boolean =>
+  left.search === right.search &&
+  left.status === right.status &&
+  left.lowStockOnly === right.lowStockOnly &&
+  left.sortBy === right.sortBy &&
+  left.sortOrder === right.sortOrder;
+
 export const StockItemsPage = (): React.JSX.Element => {
   const navigate = useNavigate();
   const { t } = useTranslation();
@@ -39,11 +54,15 @@ export const StockItemsPage = (): React.JSX.Element => {
   });
   const [selectedStockItem, setSelectedStockItem] = useState<StockItem | null>(null);
   const [formLoading, setFormLoading] = useState(false);
+  const { current: paginationCurrent, pageSize: paginationPageSize } = pagination;
 
   // Debounce search input - wait 500ms after user stops typing
   useEffect(() => {
     const timeoutId = setTimeout(() => {
-      setDebouncedFilters(filters);
+      const nextFilters = normalizeStockFilters(filters);
+      setDebouncedFilters((prev) =>
+        areStockFiltersEqual(prev, nextFilters) ? prev : nextFilters
+      );
     }, 500);
 
     return () => clearTimeout(timeoutId);
@@ -52,26 +71,20 @@ export const StockItemsPage = (): React.JSX.Element => {
   // Memoize debounced filters to prevent unnecessary re-renders and API calls
   const memoizedFilters = useMemo(
     () => debouncedFilters,
-    [
-      debouncedFilters.search,
-      debouncedFilters.status,
-      debouncedFilters.lowStockOnly,
-      debouncedFilters.sortBy,
-      debouncedFilters.sortOrder,
-    ]
+    [debouncedFilters]
   );
 
   // Memoize pagination params
   const memoizedPagination = useMemo(
     () => ({
-      page: pagination.current,
-      limit: pagination.pageSize,
+      page: paginationCurrent,
+      limit: paginationPageSize,
     }),
-    [pagination.current, pagination.pageSize]
+    [paginationCurrent, paginationPageSize]
   );
 
   // Use the useStockItems hook with filters and pagination
-  const { stockItems, loading, error, total, refetch } = useStockItems({
+  const { stockItems, loading, refreshing, error, total, refetch } = useStockItems({
     filters: memoizedFilters,
     pagination: memoizedPagination,
     autoFetch: true,
@@ -86,16 +99,23 @@ export const StockItemsPage = (): React.JSX.Element => {
   }, [total]);
 
   const handleFiltersChange = useCallback((newFilters: StockItemFilters) => {
-    setFilters(newFilters);
-    // Reset to first page when filters change (except for sorting)
-    if (
-      newFilters.search !== filters.search ||
-      newFilters.status !== filters.status ||
-      newFilters.lowStockOnly !== filters.lowStockOnly
-    ) {
-      setPagination((prev) => ({ ...prev, current: 1 }));
-    }
-  }, [filters]);
+    setFilters((prevFilters) => {
+      if (areStockFiltersEqual(prevFilters, newFilters)) {
+        return prevFilters;
+      }
+
+      // Reset to first page when filters change (except for sorting)
+      if (
+        newFilters.search !== prevFilters.search ||
+        newFilters.status !== prevFilters.status ||
+        newFilters.lowStockOnly !== prevFilters.lowStockOnly
+      ) {
+        setPagination((prev) => ({ ...prev, current: 1 }));
+      }
+
+      return newFilters;
+    });
+  }, []);
 
   const handleTableChange = useCallback((pag: { current: number; pageSize: number }) => {
     setPagination((prev) => ({
@@ -217,10 +237,12 @@ export const StockItemsPage = (): React.JSX.Element => {
       <StockItemList
         stockItems={stockItems ? [...stockItems] : []}
         loading={loading}
+        refreshing={refreshing}
         pagination={pagination}
         filters={filters}
         onFiltersChange={handleFiltersChange}
         onTableChange={handleTableChange}
+        onRefresh={() => void refetch()}
         onCreateClick={open}
         onDelete={handleDelete}
         onView={handleView}

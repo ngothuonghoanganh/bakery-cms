@@ -159,6 +159,36 @@ export const initializeModels = (sequelize: Sequelize): {
     onUpdate: 'CASCADE',
   });
 
+  Order.removeHook('afterDestroy', 'cascadeSoftDeleteOrderChildren');
+  Order.addHook('afterDestroy', 'cascadeSoftDeleteOrderChildren', async (order: OrderModel, options: any) => {
+    if (options.force) {
+      return;
+    }
+
+    await OrderItem.destroy({
+      where: { orderId: order.id },
+      transaction: options.transaction,
+    });
+
+    await Payment.destroy({
+      where: { orderId: order.id },
+      transaction: options.transaction,
+    });
+  });
+
+  Order.removeHook('afterRestore', 'cascadeRestoreOrderChildren');
+  Order.addHook('afterRestore', 'cascadeRestoreOrderChildren', async (order: OrderModel, options: any) => {
+    await OrderItem.restore({
+      where: { orderId: order.id },
+      transaction: options.transaction,
+    });
+
+    await Payment.restore({
+      where: { orderId: order.id },
+      transaction: options.transaction,
+    });
+  });
+
   // User associations
   User.hasMany(AuthSession, {
     foreignKey: 'userId',

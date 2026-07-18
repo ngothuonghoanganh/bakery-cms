@@ -63,13 +63,13 @@ export const useAuthStore = create<AuthStore>()(
       register: async (data: RegisterRequest): Promise<void> => {
         try {
           set({ isLoading: true });
-          const response = await authService.register(data);
+          const user = await authService.register(data);
 
           set({
-            user: response.user,
-            token: response.tokens.accessToken,
-            refreshToken: response.tokens.refreshToken,
-            isAuthenticated: true,
+            user,
+            token: null,
+            refreshToken: null,
+            isAuthenticated: false,
             isLoading: false,
           });
         } catch (error) {

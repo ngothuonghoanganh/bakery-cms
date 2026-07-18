@@ -7,24 +7,14 @@ export const LoadingSpinner: React.FC<LoadingSpinnerProps> = ({
   fullScreen = false,
 }) => {
   if (fullScreen) {
-    return (
-      <div
-        style={{
-          display: 'flex',
-          justifyContent: 'center',
-          alignItems: 'center',
-          height: '100vh',
-          width: '100%',
-        }}
-      >
-        <Spin size="large" tip={tip} />
-      </div>
-    );
+    return <Spin size="large" tip={tip} fullscreen />;
   }
 
   return (
     <div style={{ textAlign: 'center', padding: '48px 0' }}>
-      <Spin size="large" tip={tip} />
+      <Spin size="large" tip={tip}>
+        <div style={{ minHeight: 48 }} />
+      </Spin>
     </div>
   );
 };

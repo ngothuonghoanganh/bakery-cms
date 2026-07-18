@@ -20,14 +20,18 @@ import {
   Space,
   Table,
   Tag,
+  Tooltip,
   Typography,
 } from 'antd';
 import {
+  CloseCircleOutlined,
   DeleteOutlined,
+  DollarOutlined,
   EditOutlined,
   EyeOutlined,
   MoreOutlined,
   PlusOutlined,
+  ReloadOutlined,
 } from '@ant-design/icons';
 import type { MenuProps } from 'antd';
 import type { TableProps } from 'antd';
@@ -68,10 +72,12 @@ const getStatusColor = (status: StockItemStatus): string => {
 export const StockItemList: React.FC<StockItemListProps> = ({
   stockItems,
   loading,
+  refreshing = false,
   pagination,
   filters,
   onFiltersChange,
   onTableChange,
+  onRefresh,
   onCreateClick,
   onDelete,
   onView,
@@ -105,6 +111,45 @@ export const StockItemList: React.FC<StockItemListProps> = ({
     ],
     [t]
   );
+
+  const summaryMetrics = useMemo(() => {
+    const lowStockCount = stockItems.filter(
+      (item) => item.status === StockItemStatus.LOW_STOCK
+    ).length;
+    const outOfStockCount = stockItems.filter(
+      (item) => item.status === StockItemStatus.OUT_OF_STOCK
+    ).length;
+    const pricedCount = stockItems.filter((item) => item.priceSummary?.hasPrice).length;
+
+    return [
+      {
+        key: 'visible',
+        label: t('stock.list.summary.visible', 'Visible'),
+        value: `${stockItems.length}/${pagination.total}`,
+        color: '#1677ff',
+      },
+      {
+        key: 'lowStock',
+        label: t('stock.list.summary.lowStock', 'Low stock'),
+        value: lowStockCount,
+        color: '#d46b08',
+      },
+      {
+        key: 'outOfStock',
+        label: t('stock.list.summary.outOfStock', 'Out of stock'),
+        value: outOfStockCount,
+        color: '#cf1322',
+      },
+      {
+        key: 'priced',
+        label: t('stock.list.summary.priced', 'Priced'),
+        value: pricedCount,
+        color: '#389e0d',
+      },
+    ];
+  }, [pagination.total, stockItems, t]);
+
+  const hasActiveFilters = Boolean(filters.search || filters.status || filters.lowStockOnly);
 
   const handleEdit = useCallback(
     (stockItem: StockItem) => {
@@ -150,6 +195,13 @@ export const StockItemList: React.FC<StockItemListProps> = ({
     [filters, onFiltersChange]
   );
 
+  const handleSearchInputChange = useCallback(
+    (event: React.ChangeEvent<HTMLInputElement>) => {
+      onFiltersChange({ ...filters, search: event.target.value || undefined });
+    },
+    [filters, onFiltersChange]
+  );
+
   const handleStatusChange = useCallback(
     (value: string) => {
       onFiltersChange({
@@ -159,6 +211,14 @@ export const StockItemList: React.FC<StockItemListProps> = ({
     },
     [filters, onFiltersChange]
   );
+
+  const handleClearFilters = useCallback(() => {
+    const { sortBy, sortOrder } = filters;
+    onFiltersChange({
+      sortBy,
+      sortOrder,
+    });
+  }, [filters, onFiltersChange]);
 
   const renderNameCell = useCallback(
     (record: StockItem) => (
@@ -324,31 +384,42 @@ export const StockItemList: React.FC<StockItemListProps> = ({
       {
         title: t('common.table.actions'),
         key: 'actions',
-        width: 220,
+        width: 144,
         render: (_: unknown, record: StockItem) => {
           return (
             <Space size="small" wrap={false}>
-              <Button
-                type="primary"
-                size="small"
-                onClick={() => handleReceiveClick(record.id)}
-              >
-                {t('stock.list.receiveWithPricing')}
-              </Button>
-              <Button
-                type="link"
-                size="small"
-                icon={<EyeOutlined />}
-                onClick={() => onView(record.id)}
-              >
-                {t('common.actions.view')}
-              </Button>
+              <Tooltip title={t('stock.list.receiveWithPricing')}>
+                <Button
+                  type="primary"
+                  size="small"
+                  shape="circle"
+                  icon={<DollarOutlined />}
+                  aria-label={t('stock.list.receiveWithPricing')}
+                  onClick={() => handleReceiveClick(record.id)}
+                />
+              </Tooltip>
+              <Tooltip title={t('common.actions.view')}>
+                <Button
+                  type="text"
+                  size="small"
+                  shape="circle"
+                  icon={<EyeOutlined />}
+                  aria-label={t('common.actions.view')}
+                  onClick={() => onView(record.id)}
+                />
+              </Tooltip>
               <Dropdown
                 menu={{ items: buildRowMenuItems(record) }}
                 placement="bottomRight"
                 trigger={['click']}
               >
-                <Button type="text" size="small" icon={<MoreOutlined />} />
+                <Button
+                  type="text"
+                  size="small"
+                  shape="circle"
+                  icon={<MoreOutlined />}
+                  aria-label={t('common.table.actions')}
+                />
               </Dropdown>
             </Space>
           );
@@ -356,13 +427,10 @@ export const StockItemList: React.FC<StockItemListProps> = ({
       },
     ],
     [
-      confirmDelete,
       filters.sortBy,
       filters.sortOrder,
       getStatusLabel,
-      handleEdit,
       handleReceiveClick,
-      onEdit,
       onView,
       buildRowMenuItems,
       renderNameCell,
@@ -402,12 +470,17 @@ export const StockItemList: React.FC<StockItemListProps> = ({
           <Col xs={24}>
             <Row gutter={8}>
               <Col xs={24} sm={12}>
-                <Button block type="primary" onClick={() => handleReceiveClick(record.id)}>
+                <Button
+                  block
+                  type="primary"
+                  icon={<DollarOutlined />}
+                  onClick={() => handleReceiveClick(record.id)}
+                >
                   {t('stock.list.receiveWithPricing')}
                 </Button>
               </Col>
               <Col xs={24} sm={12}>
-                <Button block onClick={() => onView(record.id)}>
+                <Button block icon={<EyeOutlined />} onClick={() => onView(record.id)}>
                   {t('common.actions.view')}
                 </Button>
               </Col>
@@ -417,10 +490,8 @@ export const StockItemList: React.FC<StockItemListProps> = ({
       </Card>
     ),
     [
-      confirmDelete,
-      handleEdit,
+      buildRowMenuItems,
       handleReceiveClick,
-      onEdit,
       onView,
       renderNameCell,
       renderPriceCell,
@@ -441,26 +512,72 @@ export const StockItemList: React.FC<StockItemListProps> = ({
         }
       />
 
-      <Row gutter={16} style={{ marginBottom: 16 }}>
-        <Col xs={24} sm={12} md={8}>
-          <Search
-            placeholder={t('stock.list.searchPlaceholder')}
-            allowClear
-            onSearch={handleSearch}
-            defaultValue={filters.search}
-            style={{ width: '100%' }}
-          />
-        </Col>
-        <Col xs={24} sm={12} md={6}>
-          <Select
-            placeholder={t('stock.list.filterByStatus')}
-            style={{ width: '100%' }}
-            value={filters.status || ''}
-            onChange={handleStatusChange}
-            options={statusOptions}
-          />
-        </Col>
+      <Row gutter={[12, 12]} style={{ marginBottom: 16 }}>
+        {summaryMetrics.map((metric) => (
+          <Col xs={12} md={6} key={metric.key}>
+            <Card size="small" style={{ height: '100%' }}>
+              <Space direction="vertical" size={2}>
+                <Text type="secondary" style={{ fontSize: 12 }}>
+                  {metric.label}
+                </Text>
+                <Text strong style={{ fontSize: 22, color: metric.color }}>
+                  {metric.value}
+                </Text>
+              </Space>
+            </Card>
+          </Col>
+        ))}
       </Row>
+
+      <Card size="small" style={{ marginBottom: 16 }} styles={{ body: { padding: 12 } }}>
+        <Row gutter={[12, 12]} align="middle">
+          <Col xs={24} md={12} lg={10}>
+            <Search
+              placeholder={t('stock.list.searchPlaceholder')}
+              allowClear
+              onChange={handleSearchInputChange}
+              onSearch={handleSearch}
+              value={filters.search || ''}
+              style={{ width: '100%' }}
+            />
+          </Col>
+          <Col xs={24} sm={12} md={7} lg={6}>
+            <Select
+              aria-label={t('stock.list.filterByStatus')}
+              placeholder={t('stock.list.filterByStatus')}
+              style={{ width: '100%' }}
+              value={filters.status || ''}
+              onChange={handleStatusChange}
+              options={statusOptions}
+            />
+          </Col>
+          <Col xs={24} sm={12} md={5} lg={8}>
+            <Space
+              style={{
+                width: '100%',
+                justifyContent: screens.md ? 'flex-end' : 'flex-start',
+              }}
+              wrap
+            >
+              {onRefresh ? (
+                <Tooltip title={t('common.actions.refresh')}>
+                  <Button
+                    icon={<ReloadOutlined />}
+                    loading={refreshing}
+                    onClick={onRefresh}
+                    aria-label={t('common.actions.refresh')}
+                  />
+                </Tooltip>
+              ) : null}
+              {hasActiveFilters ? (
+                <Button icon={<CloseCircleOutlined />} onClick={handleClearFilters}>
+                  {t('common.actions.clear')}
+                </Button>
+              ) : null}
+            </Space>
+          </Col>
+        </Row>
+      </Card>
 
       {isMobile ? (
         <Space direction="vertical" size={12} style={{ width: '100%' }}>
@@ -503,7 +620,8 @@ export const StockItemList: React.FC<StockItemListProps> = ({
             pageSizeOptions: ['10', '20', '50', '100'],
           }}
           onChange={handleTableChange}
-          scroll={{ x: 900 }}
+          locale={{ emptyText: <Empty description={t('stock.list.empty')} /> }}
+          scroll={{ x: 820 }}
         />
       )}
     </div>
