@@ -35,8 +35,13 @@ export const createApp = (): Express => {
   app.use(helmet());
   
   // CORS middleware
+  // CORS_ORIGIN may list several origins separated by commas
+  const corsOrigins = config.corsOrigin
+    .split(',')
+    .map((origin) => origin.trim())
+    .filter(Boolean);
   app.use(cors({
-    origin: config.corsOrigin,
+    origin: corsOrigins.length > 1 ? corsOrigins : corsOrigins[0],
     credentials: true,
   }));
   
