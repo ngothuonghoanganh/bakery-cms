@@ -12,6 +12,7 @@ import { createProduct, updateProduct, deleteProduct } from '@/services/product.
 import { ProductType } from '@/types/models/product.model';
 import type { ProductFilters } from '@/types/models/product.model';
 import type { ProductFormValues } from '@/components/features/products/ProductForm/ProductForm.types';
+import type { UpdateProductRequest } from '@/types/api/product.api';
 
 export const ProductsPage = (): React.JSX.Element => {
   const { t } = useTranslation();
@@ -30,11 +31,11 @@ export const ProductsPage = (): React.JSX.Element => {
     total: 0,
   });
 
-  // Debounce search input - wait 2s after user stops typing
+  // Debounce search input so the list follows typing without a request per key
   useEffect(() => {
     const timeoutId = setTimeout(() => {
       setDebouncedFilters(filters);
-    }, 2000);
+    }, 400);
 
     return () => clearTimeout(timeoutId);
   }, [filters]);
@@ -178,6 +179,30 @@ export const ProductsPage = (): React.JSX.Element => {
     [refetch]
   );
 
+  const handleQuickUpdate = useCallback(
+    async (ids: readonly string[], patch: UpdateProductRequest) => {
+      const results = await Promise.all(ids.map((id) => updateProduct(id, patch)));
+      await refetch();
+      const failed = results.find((result) => !result.success);
+      if (failed && !failed.success) {
+        throw failed.error;
+      }
+    },
+    [refetch]
+  );
+
+  const handleBulkDelete = useCallback(
+    async (ids: readonly string[]) => {
+      const results = await Promise.all(ids.map((id) => deleteProduct(id)));
+      await refetch();
+      const failed = results.find((result) => !result.success);
+      if (failed && !failed.success) {
+        throw failed.error;
+      }
+    },
+    [refetch]
+  );
+
   const handleView = useCallback(
     (id: string) => {
       navigate(`/products/${id}`);
@@ -201,6 +226,8 @@ export const ProductsPage = (): React.JSX.Element => {
       onUpdate={handleUpdate}
       onDelete={handleDelete}
       onView={handleView}
+      onQuickUpdate={handleQuickUpdate}
+      onBulkDelete={handleBulkDelete}
     />
   );
 };

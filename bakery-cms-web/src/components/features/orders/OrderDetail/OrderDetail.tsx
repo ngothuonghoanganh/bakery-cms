@@ -1,22 +1,37 @@
 /**
  * OrderDetail component
- * Displays detailed information about a single order
+ * Order overview: one primary next step, progress, items, customer and payment.
  */
 
 import React from 'react';
-import { Card, Descriptions, Button, Space, Tag, Table, Typography, Popconfirm } from 'antd';
+import {
+  Alert,
+  Button,
+  Card,
+  Col,
+  Descriptions,
+  Dropdown,
+  Modal,
+  Row,
+  Space,
+  Steps,
+  Table,
+  Tag,
+  Typography,
+} from 'antd';
+import type { MenuProps } from 'antd';
 import {
   ArrowLeftOutlined,
-  EditOutlined,
-  DeleteOutlined,
   CheckOutlined,
-  CloseOutlined,
   CreditCardOutlined,
-  RollbackOutlined,
-  PlusCircleOutlined,
+  EditOutlined,
+  MoreOutlined,
+  PhoneOutlined,
+  CopyOutlined,
 } from '@ant-design/icons';
 import { useTranslation } from 'react-i18next';
 import { formatCurrency, formatDateTime } from '../../../../utils/format.utils';
+import { useNotification } from '../../../../hooks/useNotification';
 import type { OrderDetailProps } from './OrderDetail.types';
 import {
   SaleUnitType,
@@ -30,10 +45,9 @@ import {
 
 const { Title, Text } = Typography;
 
-// Status color mapping
 const getStatusColor = (status: OrderStatus): string => {
   const colorMap: Record<OrderStatus, string> = {
-    draft: 'default',
+    draft: 'gold',
     confirmed: 'processing',
     paid: 'success',
     refund_pending: 'warning',
@@ -42,6 +56,15 @@ const getStatusColor = (status: OrderStatus): string => {
   };
   return colorMap[status] || 'default';
 };
+
+/** Index of the current step in draft → confirmed → paid. */
+const getStepIndex = (status: OrderStatus): number => {
+  if (status === 'draft') return 0;
+  if (status === 'confirmed') return 1;
+  return 2;
+};
+
+const cardStyle: React.CSSProperties = { borderRadius: 10 };
 
 export const OrderDetail: React.FC<OrderDetailProps> = ({
   order,
@@ -56,59 +79,9 @@ export const OrderDetail: React.FC<OrderDetailProps> = ({
   loading = false,
 }) => {
   const { t } = useTranslation();
+  const { success } = useNotification();
+  const [modal, modalContextHolder] = Modal.useModal();
 
-  // Table columns for order items
-  const itemsColumns = [
-    {
-      title: t('orders.detail.productCode', 'Product Code'),
-      dataIndex: 'productCode',
-      key: 'productCode',
-      width: 170,
-      render: (value: string | null) => <Text code>{value || 'UNKNOWN'}</Text>,
-    },
-    {
-      title: t('orders.detail.productName', 'Product Name'),
-      dataIndex: 'productName',
-      key: 'productName',
-      render: (value: string | null) => <Text strong>{value || t('orders.detail.na')}</Text>,
-    },
-    {
-      title: t('orders.detail.quantity'),
-      dataIndex: 'quantity',
-      key: 'quantity',
-      width: 100,
-      align: 'center' as const,
-      render: (value: number, record: OrderItem) =>
-        formatSaleQuantity(value, record?.saleUnitType || SaleUnitType.PIECE),
-    },
-    {
-      title: t('orders.detail.unitPrice'),
-      dataIndex: 'unitPrice',
-      key: 'unitPrice',
-      width: 120,
-      align: 'right' as const,
-      render: (price: number, record: OrderItem) =>
-        `${formatCurrency(price)} ${getSaleUnitPriceSuffix(record?.saleUnitType || SaleUnitType.PIECE)}`,
-    },
-    {
-      title: t('orders.detail.subtotal'),
-      dataIndex: 'subtotal',
-      key: 'subtotal',
-      width: 120,
-      align: 'right' as const,
-      render: (subtotal: number) => <Text strong>{formatCurrency(subtotal)}</Text>,
-    },
-    {
-      title: t('orders.detail.itemNotes', 'Item Notes'),
-      dataIndex: 'notes',
-      key: 'notes',
-      width: 220,
-      render: (value: string | null) =>
-        value?.trim() ? value : <Text type="secondary">{t('orders.detail.na')}</Text>,
-    },
-  ];
-
-  // Show action buttons based on order status
   const canEdit = order.status === 'draft';
   const canConfirm = order.status === 'draft';
   const canCancel = order.status === 'draft' || order.status === 'confirmed';
@@ -118,181 +91,300 @@ export const OrderDetail: React.FC<OrderDetailProps> = ({
     order.status !== 'cancelled' &&
     order.status !== 'refunded' &&
     order.status !== 'refund_pending';
+  const isClosed = order.status === 'cancelled' || order.status === 'refunded';
+  const subtotal = order.totalAmount - (order.extraAmount || 0);
+
+  const itemsColumns = [
+    {
+      title: t('orders.detail.productName', 'Product Name'),
+      dataIndex: 'productName',
+      key: 'productName',
+      render: (value: string | null, record: OrderItem) => (
+        <div style={{ display: 'flex', flexDirection: 'column' }}>
+          <Text strong>{value || t('orders.detail.na')}</Text>
+          {(record.productCode || record.notes) && (
+            <Text type="secondary" style={{ fontSize: 12 }}>
+              {[record.productCode, record.notes?.trim()].filter(Boolean).join(' · ')}
+            </Text>
+          )}
+        </div>
+      ),
+    },
+    {
+      title: t('orders.detail.quantity'),
+      dataIndex: 'quantity',
+      key: 'quantity',
+      align: 'right' as const,
+      render: (value: number, record: OrderItem) =>
+        formatSaleQuantity(value, record?.saleUnitType || SaleUnitType.PIECE),
+    },
+    {
+      title: t('orders.detail.unitPrice'),
+      dataIndex: 'unitPrice',
+      key: 'unitPrice',
+      align: 'right' as const,
+      render: (price: number, record: OrderItem) =>
+        `${formatCurrency(price)} ${getSaleUnitPriceSuffix(record?.saleUnitType || SaleUnitType.PIECE)}`,
+    },
+    {
+      title: t('orders.detail.subtotal'),
+      dataIndex: 'subtotal',
+      key: 'subtotal',
+      align: 'right' as const,
+      render: (value: number) => <Text strong>{formatCurrency(value)}</Text>,
+    },
+  ];
+
+  const confirmThen = (
+    title: string,
+    description: string,
+    action: () => void,
+    danger = true
+  ): void => {
+    modal.confirm({
+      title,
+      content: description,
+      okText: t('orders.confirm.yes'),
+      cancelText: t('orders.confirm.no'),
+      okButtonProps: { danger },
+      onOk: action,
+    });
+  };
+
+  const moreItems: NonNullable<MenuProps['items']> = [
+    ...(canManageExtras && onManageExtras
+      ? [{ key: 'extras', label: t('orders.actions.manageExtras', 'Manage Extras') }]
+      : []),
+    ...(canRefund && onRefund ? [{ key: 'refund', label: t('orders.actions.refundOrder') }] : []),
+    ...(canCancel ? [{ key: 'cancel', label: t('orders.actions.cancelOrder'), danger: true }] : []),
+    ...(canDelete ? [{ key: 'delete', label: t('orders.actions.delete'), danger: true }] : []),
+  ];
+
+  const handleMoreClick: MenuProps['onClick'] = ({ key }) => {
+    if (key === 'extras') onManageExtras?.();
+    if (key === 'refund') onRefund?.();
+    if (key === 'cancel') {
+      confirmThen(t('orders.confirm.cancelTitle'), t('orders.confirm.cancelDescription'), onCancel);
+    }
+    if (key === 'delete') {
+      confirmThen(t('orders.confirm.deleteTitle'), t('orders.confirm.deleteDescription'), onDelete);
+    }
+  };
+
+  const copyPhone = async (): Promise<void> => {
+    if (!order.customerPhone) return;
+    await navigator.clipboard?.writeText(order.customerPhone);
+    success(t('orders.overview.copied'));
+  };
+
+  const statusNotice =
+    order.status === 'cancelled'
+      ? t('orders.overview.cancelledNotice')
+      : order.status === 'refund_pending'
+        ? t('orders.overview.refundPendingNotice')
+        : order.status === 'refunded'
+          ? t('orders.overview.refundedNotice')
+          : null;
 
   return (
-    <div>
-      {/* Header with actions */}
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+      {modalContextHolder}
+
+      {/* Header: identity on the left, one primary next step on the right */}
       <div
         style={{
-          marginBottom: 24,
-          width: '100%',
           display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'flex-start',
           flexWrap: 'wrap',
-          gap: 12,
+          justifyContent: 'space-between',
+          alignItems: 'flex-end',
+          gap: 16,
         }}
       >
-        <Button icon={<ArrowLeftOutlined />} onClick={onBack}>
-          {t('orders.detail.backToOrders')}
-        </Button>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+          <Button
+            type="link"
+            icon={<ArrowLeftOutlined />}
+            onClick={onBack}
+            style={{ padding: 0, alignSelf: 'flex-start' }}
+          >
+            {t('orders.detail.backToOrders')}
+          </Button>
+          <Space wrap align="center" size={12}>
+            <Title level={2} style={{ margin: 0 }}>
+              {order.orderNumber}
+            </Title>
+            <Tag color={getStatusColor(order.status)} style={{ fontSize: 14, padding: '2px 10px' }}>
+              {t(`orders.status.${order.status}`)}
+            </Tag>
+          </Space>
+          <Text type="secondary">
+            {t('orders.overview.createdAt', { time: formatDateTime(order.createdAt) })} ·{' '}
+            {t(`orders.orderType.${order.orderType}`)} ·{' '}
+            {t(
+              `orders.businessModel.${order.businessModel === 'made-to-order' ? 'madeToOrder' : 'readyToSell'}`
+            )}
+          </Text>
+        </div>
 
         <Space wrap>
-          {onViewPayments && (
-            <Button icon={<CreditCardOutlined />} onClick={onViewPayments}>
-              {t('orders.actions.viewPayments')}
-            </Button>
-          )}
-          {canManageExtras && onManageExtras && (
-            <Button icon={<PlusCircleOutlined />} onClick={onManageExtras}>
-              {t('orders.actions.manageExtras', 'Manage Extras')}
-            </Button>
-          )}
           {canEdit && (
             <Button icon={<EditOutlined />} onClick={onEdit}>
               {t('orders.actions.edit')}
             </Button>
           )}
-          {canConfirm && (
+          {moreItems.length > 0 && (
+            <Dropdown trigger={['click']} menu={{ items: moreItems, onClick: handleMoreClick }}>
+              <Button icon={<MoreOutlined />} aria-label={t('orders.overview.moreActions')} />
+            </Dropdown>
+          )}
+          {canConfirm ? (
             <Button type="primary" icon={<CheckOutlined />} onClick={onConfirm}>
               {t('orders.actions.confirmOrder')}
             </Button>
-          )}
-          {canCancel && (
-            <Popconfirm
-              title={t('orders.confirm.cancelTitle')}
-              description={t('orders.confirm.cancelDescription')}
-              onConfirm={onCancel}
-              okText={t('orders.confirm.yes')}
-              cancelText={t('orders.confirm.no')}
-            >
-              <Button danger icon={<CloseOutlined />}>
-                {t('orders.actions.cancelOrder')}
+          ) : (
+            onViewPayments && (
+              <Button
+                type={order.status === 'confirmed' ? 'primary' : 'default'}
+                icon={<CreditCardOutlined />}
+                onClick={onViewPayments}
+              >
+                {t('orders.actions.viewPayments')}
               </Button>
-            </Popconfirm>
-          )}
-          {canRefund && onRefund && (
-            <Button icon={<RollbackOutlined />} onClick={onRefund}>
-              {t('orders.actions.refundOrder')}
-            </Button>
-          )}
-          {canDelete && (
-            <Popconfirm
-              title={t('orders.confirm.deleteTitle')}
-              description={t('orders.confirm.deleteDescription')}
-              onConfirm={onDelete}
-              okText={t('orders.confirm.yes')}
-              cancelText={t('orders.confirm.no')}
-            >
-              <Button danger icon={<DeleteOutlined />}>
-                {t('orders.actions.delete')}
-              </Button>
-            </Popconfirm>
+            )
           )}
         </Space>
       </div>
 
-      {/* Order information card */}
-      <Card title={<Title level={3}>{t('orders.detail.orderNumber')} #{order.orderNumber}</Title>} loading={loading}>
-        <Descriptions column={{ xs: 1, sm: 1, md: 2 }} bordered>
-          <Descriptions.Item label={t('orders.detail.orderNumber')}>
-            <Text strong>{order.orderNumber}</Text>
-          </Descriptions.Item>
-          <Descriptions.Item label={t('orders.detail.status')}>
-            <Tag color={getStatusColor(order.status)}>{t(`orders.status.${order.status}`)}</Tag>
-          </Descriptions.Item>
-          <Descriptions.Item label={t('orders.detail.orderType')}>
-            {t(`orders.orderType.${order.orderType}`)}
-          </Descriptions.Item>
-          <Descriptions.Item label={t('orders.detail.businessModel')}>
-            {t(`orders.businessModel.${order.businessModel === 'made-to-order' ? 'madeToOrder' : 'readyToSell'}`)}
-          </Descriptions.Item>
-          <Descriptions.Item label={t('orders.detail.customerName')}>
-            {order.customerName || <Text type="secondary">{t('orders.detail.na')}</Text>}
-          </Descriptions.Item>
-          <Descriptions.Item label={t('orders.detail.customerPhone')}>
-            {order.customerPhone || <Text type="secondary">{t('orders.detail.na')}</Text>}
-          </Descriptions.Item>
-          <Descriptions.Item label={t('orders.detail.customerAddress')} span={2}>
-            {order.customerAddress || <Text type="secondary">{t('orders.detail.na')}</Text>}
-          </Descriptions.Item>
-          <Descriptions.Item label={t('orders.detail.totalAmount')} span={2}>
-            <Text strong style={{ fontSize: 18 }}>
-              {formatCurrency(order.totalAmount)}
-            </Text>
-          </Descriptions.Item>
-          <Descriptions.Item label={t('orders.detail.extraAmount')}>
-            <Text>{formatCurrency(order.extraAmount || 0)}</Text>
-          </Descriptions.Item>
-          <Descriptions.Item label={t('orders.detail.extraPaymentStatus')}>
-            {order.hasPendingExtraPayment ? (
-              <Tag color="red">
-                {t('orders.detail.pendingExtraPayment', 'Extra payment pending')}
-              </Tag>
-            ) : (
-              <Tag color="green">{t('orders.detail.noPendingExtraPayment', 'No pending extra')}</Tag>
-            )}
-          </Descriptions.Item>
-          <Descriptions.Item label={t('orders.detail.extraFees')} span={2}>
-            {order.extraFees.length > 0 ? (
-              <Space wrap>
-                {order.extraFees.map((fee) => (
-                  <Tag key={fee.id}>
-                    {fee.name}: {formatCurrency(fee.amount)}
-                  </Tag>
-                ))}
-              </Space>
-            ) : (
-              <Text type="secondary">{t('orders.detail.noExtraFees', 'No extra fee')}</Text>
-            )}
-          </Descriptions.Item>
-          <Descriptions.Item label={t('orders.detail.createdAt')}>
-            {formatDateTime(order.createdAt)}
-          </Descriptions.Item>
-          <Descriptions.Item label={t('orders.detail.updatedAt')}>
-            {formatDateTime(order.updatedAt)}
-          </Descriptions.Item>
-          {order.confirmedAt && (
-            <Descriptions.Item label={t('orders.detail.confirmedAt')} span={2}>
-              {formatDateTime(order.confirmedAt)}
-            </Descriptions.Item>
-          )}
-          {order.notes && (
-            <Descriptions.Item label={t('orders.detail.notes')} span={2}>
-              {order.notes}
-            </Descriptions.Item>
-          )}
-        </Descriptions>
-      </Card>
+      {statusNotice && <Alert type={isClosed ? 'error' : 'warning'} showIcon message={statusNotice} />}
 
-      {/* Order items card */}
-      <Card
-        title={<Title level={4}>{t('orders.detail.orderItems')}</Title>}
-        style={{ marginTop: 24 }}
-        loading={loading}
-      >
-        <Table
-          columns={itemsColumns}
-          dataSource={order.items || []}
-          rowKey="id"
-          pagination={false}
-          scroll={{ x: 1040 }}
-          summary={() => (
-            <Table.Summary fixed>
-              <Table.Summary.Row>
-                <Table.Summary.Cell index={0} colSpan={5} align="right">
-                  <Text strong>{t('orders.detail.total')}:</Text>
-                </Table.Summary.Cell>
-                <Table.Summary.Cell index={1} align="right">
-                  <Text strong style={{ fontSize: 16 }}>
-                    {formatCurrency(order.totalAmount)}
-                  </Text>
-                </Table.Summary.Cell>
-              </Table.Summary.Row>
-            </Table.Summary>
-          )}
+      <Card style={cardStyle} styles={{ body: { padding: '16px 20px' } }} loading={loading}>
+        <Steps
+          aria-label={t('orders.overview.progress')}
+          current={getStepIndex(order.status)}
+          status={isClosed ? 'error' : order.status === 'paid' ? 'finish' : 'process'}
+          items={(['draft', 'confirmed', 'paid'] as const).map((step) => ({
+            title: t(`orders.overview.steps.${step}`),
+            description: t(`orders.overview.stepHints.${step}`),
+          }))}
         />
       </Card>
+
+      <Row gutter={[16, 16]} align="top">
+        <Col xs={24} lg={16} style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+          <Card title={t('orders.overview.items')} style={cardStyle} loading={loading}>
+            <Table
+              columns={itemsColumns}
+              dataSource={order.items || []}
+              rowKey="id"
+              pagination={false}
+              scroll={{ x: 'max-content' }}
+            />
+            <div
+              style={{
+                marginTop: 16,
+                marginLeft: 'auto',
+                maxWidth: 340,
+                display: 'grid',
+                gridTemplateColumns: '1fr auto',
+                rowGap: 8,
+                columnGap: 16,
+              }}
+            >
+              <Text type="secondary">{t('orders.overview.subtotal')}</Text>
+              <Text style={{ textAlign: 'right' }}>{formatCurrency(subtotal)}</Text>
+              {order.extraFees.map((fee) => (
+                <React.Fragment key={fee.id}>
+                  <Text type="secondary">{fee.name}</Text>
+                  <Text style={{ textAlign: 'right' }}>{formatCurrency(fee.amount)}</Text>
+                </React.Fragment>
+              ))}
+              <Text strong style={{ borderTop: '1px solid #e3e5e9', paddingTop: 8 }}>
+                {t('orders.detail.total')}
+              </Text>
+              <Text
+                strong
+                style={{ fontSize: 20, textAlign: 'right', borderTop: '1px solid #e3e5e9', paddingTop: 8 }}
+              >
+                {formatCurrency(order.totalAmount)}
+              </Text>
+            </div>
+          </Card>
+
+          {order.notes && (
+            <Card title={t('orders.overview.notes')} style={cardStyle}>
+              <Text style={{ whiteSpace: 'pre-line' }}>{order.notes}</Text>
+            </Card>
+          )}
+        </Col>
+
+        <Col xs={24} lg={8} style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+          <Card title={t('orders.overview.customer')} style={cardStyle} loading={loading}>
+            {order.customerName || order.customerPhone || order.customerAddress ? (
+              <Space direction="vertical" size={8} style={{ width: '100%' }}>
+                {order.customerName && (
+                  <Text strong style={{ fontSize: 16 }}>
+                    {order.customerName}
+                  </Text>
+                )}
+                {order.customerPhone && (
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+                    <Text>{order.customerPhone}</Text>
+                    <Space size={0}>
+                      <Button type="link" icon={<PhoneOutlined />} href={`tel:${order.customerPhone}`}>
+                        {t('orders.overview.call')}
+                      </Button>
+                      <Button type="link" icon={<CopyOutlined />} onClick={() => void copyPhone()}>
+                        {t('orders.overview.copy')}
+                      </Button>
+                    </Space>
+                  </div>
+                )}
+                {order.customerAddress && (
+                  <Text type="secondary">
+                    {t('orders.overview.deliverTo')}: {order.customerAddress}
+                  </Text>
+                )}
+              </Space>
+            ) : (
+              <Text type="secondary">{t('orders.overview.noCustomer')}</Text>
+            )}
+          </Card>
+
+          <Card title={t('orders.overview.payment')} style={cardStyle} loading={loading}>
+            <Space direction="vertical" size={12} style={{ width: '100%' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
+                <Text type="secondary">{t('orders.overview.amountDue')}</Text>
+                <Text strong style={{ fontSize: 18 }}>
+                  {formatCurrency(order.totalAmount)}
+                </Text>
+              </div>
+              {order.hasPendingExtraPayment && (
+                <Tag color="red" style={{ alignSelf: 'flex-start' }}>
+                  {t('orders.detail.pendingExtraPayment', 'Extra payment pending')}
+                </Tag>
+              )}
+              {onViewPayments && (
+                <Button block icon={<CreditCardOutlined />} onClick={onViewPayments}>
+                  {t('orders.actions.viewPayments')}
+                </Button>
+              )}
+            </Space>
+          </Card>
+
+          <Card title={t('orders.overview.details')} style={cardStyle} size="small">
+            <Descriptions column={1} size="small">
+              <Descriptions.Item label={t('orders.detail.updatedAt')}>
+                {formatDateTime(order.updatedAt)}
+              </Descriptions.Item>
+              {order.confirmedAt && (
+                <Descriptions.Item label={t('orders.detail.confirmedAt')}>
+                  {formatDateTime(order.confirmedAt)}
+                </Descriptions.Item>
+              )}
+            </Descriptions>
+          </Card>
+        </Col>
+      </Row>
     </div>
   );
 };

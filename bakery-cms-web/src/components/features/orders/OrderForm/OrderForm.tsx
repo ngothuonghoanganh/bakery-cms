@@ -43,6 +43,7 @@ import type {
   OrderFormValues,
 } from './OrderForm.types';
 import type { OrderExtraFeeTemplate } from '../../../../types/models/settings.model';
+import { ProductStatus } from '../../../../types/models/product.model';
 
 const { Text, Title } = Typography;
 const { Option } = Select;
@@ -128,7 +129,11 @@ export const OrderForm: React.FC<OrderFormProps> = ({
   const isEditMode = !!initialValues;
 
   // Fetch products for selection
-  const { products, loading: productsLoading } = useProducts({ autoFetch: true });
+  // The API caps a page at 100; the default page of 10 hid newer products from the picker.
+  const { products, loading: productsLoading } = useProducts({
+    pagination: { page: 1, limit: 100 },
+    autoFetch: true,
+  });
   const [loadingDefaultExtras, setLoadingDefaultExtras] = useState(false);
   const [extraFeeTemplates, setExtraFeeTemplates] = useState<OrderExtraFeeTemplate[]>([]);
   const [recipeOptionsByProductId, setRecipeOptionsByProductId] = useState<
@@ -651,7 +656,7 @@ export const OrderForm: React.FC<OrderFormProps> = ({
       title={isEditMode ? t('orders.form.editTitle') : t('orders.form.createTitle')}
       open={open}
       onCancel={handleCancel}
-      width={900}
+      width={1120}
       footer={null}
     >
       <Form
@@ -679,6 +684,8 @@ export const OrderForm: React.FC<OrderFormProps> = ({
           status: OrderStatus.DRAFT,
         }}
       >
+        <Row gutter={[24, 16]} align="top">
+        <Col xs={24} lg={16}>
         <Row gutter={16}>
           {/* Order Type */}
           <Col span={12}>
@@ -838,9 +845,11 @@ export const OrderForm: React.FC<OrderFormProps> = ({
                         >
                           {products?.map((product) => (
                             <Option key={product.id} value={product.id}>
-                              {product.name} (
+                              {product.name} ·{' '}
                               {`${formatCurrency(product.price)} ${getSaleUnitPriceSuffix(product.saleUnitType)}`}
-                              )
+                              {product.status === ProductStatus.OUT_OF_STOCK
+                                ? ` · ${t('orders.form.outOfStock', 'hết hàng')}`
+                                : ''}
                             </Option>
                           ))}
                         </Select>
@@ -1183,23 +1192,50 @@ export const OrderForm: React.FC<OrderFormProps> = ({
             </>
           )}
         </Form.List>
+        </Col>
 
-        <Divider />
-
-        {/* Total Amount */}
-        <div style={{ marginBottom: 24, textAlign: 'right' }}>
-          <Space direction="vertical" size={2} style={{ textAlign: 'right' }}>
-            <Text type="secondary">
-              {t('orders.form.itemsTotal', 'Items Total')}: {formatCurrency(itemsTotalAmount)}
-            </Text>
-            <Text type="secondary">
-              {t('orders.form.extraFeesTotal', 'Extra Fees Total')}: {formatCurrency(extraFeesTotalAmount)}
-            </Text>
-            <Title level={4} style={{ margin: 0 }}>
-              {t('orders.form.total')}: <Text type="success">{formatCurrency(totalAmount)}</Text>
+        {/* Summary column: totals and actions stay visible while the item list grows */}
+        <Col xs={24} lg={8} style={{ position: 'sticky', top: 0 }}>
+        <div
+          style={{
+            border: '1px solid #e3e5e9',
+            borderRadius: 10,
+            padding: 20,
+            display: 'flex',
+            flexDirection: 'column',
+            gap: 12,
+          }}
+        >
+          <Title level={5} style={{ margin: 0 }}>
+            {t('orders.form.summary', 'Tóm tắt đơn')}
+          </Title>
+          <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+            <Text type="secondary">{t('orders.form.itemsTotal', 'Items Total')}</Text>
+            <Text>{formatCurrency(itemsTotalAmount)}</Text>
+          </div>
+          <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+            <Text type="secondary">{t('orders.form.extraFeesTotal', 'Extra Fees Total')}</Text>
+            <Text>{formatCurrency(extraFeesTotalAmount)}</Text>
+          </div>
+          <Divider style={{ margin: '4px 0' }} />
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
+            <Text strong>{t('orders.form.total')}</Text>
+            <Title level={3} style={{ margin: 0 }}>
+              {formatCurrency(totalAmount)}
             </Title>
-          </Space>
-        </div>
+          </div>
+          {!isEditMode && (
+            <div style={{ background: '#fff7e8', border: '1px solid #f1d6a6', borderRadius: 8, padding: '10px 12px' }}>
+              <Text strong>{t('orders.form.draftNoticeTitle', 'Đơn được lưu ở trạng thái Nháp')}</Text>
+              <br />
+              <Text type="secondary">
+                {t(
+                  'orders.form.draftNoticeBody',
+                  'Chưa trừ kho và vẫn sửa được. Xác nhận đơn ở trang chi tiết khi khách đã chốt.'
+                )}
+              </Text>
+            </div>
+          )}
 
         {/* Status (only visible in edit mode) */}
         {isEditMode && (
@@ -1219,13 +1255,18 @@ export const OrderForm: React.FC<OrderFormProps> = ({
 
         {/* Form Actions */}
         <Form.Item style={{ marginBottom: 0 }}>
-          <Space style={{ width: '100%', justifyContent: 'flex-end' }}>
-            <Button onClick={handleCancel}>{t('common.actions.cancel')}</Button>
-            <Button type="primary" htmlType="submit" loading={loading}>
+          <Space direction="vertical" style={{ width: '100%' }}>
+            <Button type="primary" htmlType="submit" loading={loading} block size="large">
               {isEditMode ? t('orders.form.updateButton') : t('orders.form.createButton')}
+            </Button>
+            <Button onClick={handleCancel} block>
+              {t('common.actions.cancel')}
             </Button>
           </Space>
         </Form.Item>
+        </div>
+        </Col>
+        </Row>
       </Form>
     </AntModal>
   );

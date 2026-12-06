@@ -13,7 +13,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ collapsed, isMobile = false })
   const location = useLocation();
   const { t } = useTranslation();
 
-  const menuItems = getMenuItems().map((item) => {
+  const toMenuItem = (item: ReturnType<typeof getMenuItems>[number]) => {
     // Dynamically get icon component
     const IconComponent = Icons[item.icon as keyof typeof Icons] as React.ComponentType;
 
@@ -23,7 +23,35 @@ export const Sidebar: React.FC<SidebarProps> = ({ collapsed, isMobile = false })
       label: t(item.titleKey, item.name),
       onClick: () => navigate(item.path),
     };
-  });
+  };
+
+  // Group routes by job so related screens sit together; anything unlisted stays ungrouped.
+  const groups: Array<{ key: string; label: string; paths: string[] }> = [
+    { key: 'sales', label: t('common.menuGroups.sales'), paths: ['/orders', '/payments'] },
+    { key: 'catalog', label: t('common.menuGroups.catalog'), paths: ['/products'] },
+    { key: 'inventory', label: t('common.menuGroups.inventory'), paths: ['/stock/items', '/stock/movements'] },
+  ];
+  const allItems = getMenuItems();
+  const groupedPaths = new Set(groups.flatMap((group) => group.paths));
+  const menuItems = [
+    ...allItems.filter((item) => item.path === '/').map(toMenuItem),
+    ...groups.map((group) => ({
+      type: 'group' as const,
+      key: group.key,
+      label: collapsed ? null : group.label,
+      children: allItems.filter((item) => group.paths.includes(item.path)).map(toMenuItem),
+    })),
+    ...allItems
+      .filter((item) => item.path !== '/' && !groupedPaths.has(item.path))
+      .map(toMenuItem),
+  ];
+
+  // Highlight the parent entry on detail pages such as /orders/:id.
+  const selectedKey =
+    allItems
+      .map((item) => item.path)
+      .filter((path) => path === location.pathname || (path !== '/' && location.pathname.startsWith(`${path}/`)))
+      .sort((left, right) => right.length - left.length)[0] ?? location.pathname;
 
   return (
     <Sider
@@ -56,7 +84,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ collapsed, isMobile = false })
       >
         {collapsed ? 'B' : 'Bakery CMS'}
       </div>
-      <Menu theme="dark" mode="inline" selectedKeys={[location.pathname]} items={menuItems} />
+      <Menu theme="dark" mode="inline" selectedKeys={[selectedKey]} items={menuItems} />
     </Sider>
   );
 };
