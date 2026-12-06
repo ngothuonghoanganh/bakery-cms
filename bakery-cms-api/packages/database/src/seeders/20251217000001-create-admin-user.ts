@@ -15,9 +15,19 @@ import * as dotenv from 'dotenv';
 dotenv.config();
 
 export const up = async (queryInterface: QueryInterface): Promise<void> => {
-  // Get admin user configuration from environment
-  const adminEmail = process.env['ADMIN_EMAIL'] || 'admin@bakery.com';
-  const adminPassword = process.env['ADMIN_PASSWORD'] || 'AdminPass123!';
+  const adminEmail = process.env['ADMIN_EMAIL']?.trim().toLowerCase();
+  const adminPassword = process.env['ADMIN_PASSWORD'];
+  if (!adminEmail && !adminPassword) {
+    console.log('Skipping admin seed: configure ADMIN_EMAIL and ADMIN_PASSWORD to enable it.');
+    return;
+  }
+  if (!adminEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(adminEmail) || !adminPassword) {
+    throw new Error('Set a valid ADMIN_EMAIL and an ADMIN_PASSWORD to seed an admin.');
+  }
+  if (adminPassword.trim().length < 16 || Buffer.byteLength(adminPassword, 'utf8') > 72) {
+    throw new Error('ADMIN_PASSWORD must have at least 16 characters and fit within 72 UTF-8 bytes.');
+  }
+
   const adminFirstName = process.env['ADMIN_FIRST_NAME'] || 'Admin';
   const adminLastName = process.env['ADMIN_LAST_NAME'] || 'User';
 
@@ -35,7 +45,7 @@ export const up = async (queryInterface: QueryInterface): Promise<void> => {
 
   // Skip if admin already exists
   if (existingAdmin) {
-    console.log(`Admin user already exists with email: ${adminEmail}`);
+    console.log('Skipping admin seed: the configured admin already exists.');
     return;
   }
 
@@ -65,21 +75,9 @@ export const up = async (queryInterface: QueryInterface): Promise<void> => {
   // Insert admin user
   await queryInterface.bulkInsert('users', [adminUser]);
 
-  console.log(`Admin user created successfully:`);
-  console.log(`Email: ${adminEmail}`);
-  console.log(`Password: [REDACTED FOR SECURITY]`);
-  console.log(`WARNING: Please change the default password after first login!`);
+  console.log('Admin user seeded.');
 };
 
-export const down = async (queryInterface: QueryInterface): Promise<void> => {
-  // Get admin email from environment
-  const adminEmail = process.env['ADMIN_EMAIL'] || 'admin@bakery.com';
-
-  // Remove admin user
-  await queryInterface.bulkDelete('users', {
-    email: adminEmail,
-    role: 'admin',
-  });
-
-  console.log(`Admin user removed: ${adminEmail}`);
-};
+// The configured address may have belonged to an admin before this seed ran.
+// Manage removal of that account explicitly to avoid deleting existing access.
+export const down = (): Promise<void> => Promise.resolve();
