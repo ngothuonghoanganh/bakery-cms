@@ -56,5 +56,7 @@ export const formatSaleQuantity = (
   quantity: number,
   saleUnitType: SaleUnitType
 ): string => {
-  return saleUnitType === SaleUnitType.WEIGHT ? `${quantity} g` : `${quantity} cái`;
+  // DECIMAL columns arrive as strings like "2.000"; normalize so they render as 2.
+  const value = Number(quantity);
+  return saleUnitType === SaleUnitType.WEIGHT ? `${value} g` : `${value} cái`;
 };
