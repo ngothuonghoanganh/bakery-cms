@@ -67,7 +67,7 @@ Expected output:
 == 20240101000004-create-payments: migrated (0.112s)
 ```
 
-3. (Optional) Seed sample data:
+3. (Optional) Seed sample data in a fresh local database. For the login walkthrough, configure the administrator in Step 5.1 before running this command:
 ```bash
 yarn seed
 ```
@@ -137,16 +137,11 @@ Expected response:
 
 ### 5.1 Verify Admin User Seeding
 
-The admin user should be automatically seeded on first startup. Check the logs for:
-```
-[INFO] Admin user seeded successfully: admin@bakery.com
-```
+Use a fresh, local database for this demo. The migration and API startup do not create built-in login accounts.
 
-**Default Admin Credentials:**
-- Email: `admin@bakery.com` (from `ADMIN_EMAIL` env var)
-- Password: `AdminPass123!` (from `ADMIN_PASSWORD` env var)
+In the ignored `bakery-cms-api/.env` file, set `ADMIN_EMAIL` to a local test address such as `admin@bakery.example.com` and set `ADMIN_PASSWORD` to a new random password. Generate one with `openssl rand -base64 24`. If you have not run the seed command with these settings, run `yarn seed` from `bakery-cms-api` after migrations.
 
-⚠️ **IMPORTANT**: Change these credentials immediately in production!
+The commands below show placeholders. Use the email and password you configured. Register a separate local customer when a scenario needs one.
 
 ### 5.2 Admin Login
 
@@ -154,8 +149,8 @@ The admin user should be automatically seeded on first startup. Check the logs f
 curl -X POST http://localhost:3000/api/auth/login \
   -H "Content-Type: application/json" \
   -d '{
-    "email": "admin@bakery.com",
-    "password": "AdminPass123!"
+    "email": "admin@bakery.example.com",
+    "password": "<your-generated-admin-password>"
   }'
 ```
 
@@ -166,7 +161,7 @@ Expected response:
   "data": {
     "user": {
       "id": "uuid",
-      "email": "admin@bakery.com",
+      "email": "admin@bakery.example.com",
       "firstName": "Admin",
       "lastName": "User",
       "role": "ADMIN",
@@ -207,7 +202,7 @@ Try logging in with wrong password 5 times. On the 6th attempt:
 curl -X POST http://localhost:3000/api/auth/register \
   -H "Content-Type: application/json" \
   -d '{
-    "email": "customer@example.com",
+    "email": "buyer@bakery.example.com",
     "password": "SecureP@ss123",
     "firstName": "Jane",
     "lastName": "Doe"
@@ -221,7 +216,7 @@ Expected response:
   "data": {
     "user": {
       "id": "uuid",
-      "email": "customer@example.com",
+      "email": "buyer@bakery.example.com",
       "firstName": "Jane",
       "lastName": "Doe",
       "role": "CUSTOMER",
@@ -264,13 +259,13 @@ Expected response:
     "users": [
       {
         "id": "uuid",
-        "email": "admin@bakery.com",
+        "email": "admin@bakery.example.com",
         "role": "ADMIN",
         "status": "ACTIVE"
       },
       {
         "id": "uuid",
-        "email": "customer@example.com",
+        "email": "buyer@bakery.example.com",
         "role": "CUSTOMER",
         "status": "ACTIVE"
       }

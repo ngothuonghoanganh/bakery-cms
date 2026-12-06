@@ -41,10 +41,11 @@
   ```
 
 ### Database Seeding
-- Admin user seeded with credentials:
-  - Email: `admin@bakery.com`
-  - Password: `AdminPass123!`
-  - Role: `admin`
+Use a fresh, local database for this demo. The migration and API startup do not create built-in login accounts.
+
+In the ignored `bakery-cms-api/.env` file, set `ADMIN_EMAIL` to a local test address such as `admin@bakery.example.com` and set `ADMIN_PASSWORD` to a new random password. Generate one with `openssl rand -base64 24`. Run `yarn seed` from `bakery-cms-api` after migrations.
+
+The commands below show placeholders. Use the email and password you configured. Register a separate local customer when a scenario needs one.
 
 ## Backend API Testing
 
@@ -53,8 +54,8 @@
 curl -X POST http://localhost:3000/api/v1/auth/login \
   -H "Content-Type: application/json" \
   -d '{
-    "email": "admin@bakery.com",
-    "password": "AdminPass123!"
+    "email": "admin@bakery.example.com",
+    "password": "<your-generated-admin-password>"
   }'
 ```
 
@@ -65,7 +66,7 @@ curl -X POST http://localhost:3000/api/v1/auth/login \
   "data": {
     "user": {
       "id": "uuid-here",
-      "email": "admin@bakery.com",
+      "email": "admin@bakery.example.com",
       "first_name": "Admin",
       "last_name": "User",
       "role": "admin",
@@ -88,7 +89,7 @@ curl -X POST http://localhost:3000/api/v1/auth/login \
 curl -X POST http://localhost:3000/api/v1/auth/register \
   -H "Content-Type: application/json" \
   -d '{
-    "email": "customer@example.com",
+    "email": "buyer@bakery.example.com",
     "password": "SecurePass123!",
     "firstName": "John",
     "lastName": "Doe"
@@ -102,7 +103,7 @@ curl -X POST http://localhost:3000/api/v1/auth/register \
   "data": {
     "user": {
       "id": "new-uuid-here",
-      "email": "customer@example.com",
+      "email": "buyer@bakery.example.com",
       "first_name": "John",
       "last_name": "Doe",
       "role": "customer",
@@ -133,7 +134,7 @@ curl -X GET http://localhost:3000/api/v1/users/me \
   "status": "success",
   "data": {
     "id": "uuid-here",
-    "email": "admin@bakery.com",
+    "email": "admin@bakery.example.com",
     "first_name": "Admin",
     "last_name": "User",
     "role": "admin",
@@ -191,8 +192,8 @@ curl -X PUT http://localhost:3000/api/v1/auth/change-password \
   -H "Content-Type: application/json" \
   -H "Authorization: Bearer YOUR_ACCESS_TOKEN_HERE" \
   -d '{
-    "currentPassword": "AdminPass123!",
-    "newPassword": "NewAdminPass123!"
+    "currentPassword": "<your-generated-admin-password>",
+    "newPassword": "<a-different-generated-password>"
   }'
 ```
 
@@ -234,8 +235,8 @@ Frontend should be available at: http://localhost:5173
 ### 2. Test Login Flow
 1. **Navigate to Login Page**: http://localhost:5173/login
 2. **Enter Admin Credentials**:
-   - Email: `admin@bakery.com`
-   - Password: `AdminPass123!`
+   - Email: `admin@bakery.example.com`
+   - Password: `<your-generated-admin-password>`
 3. **Click "Login" Button**
 4. **Verify Redirect**: Should redirect to dashboard/home page
 5. **Check Auth State**: User info should be visible in header/nav
@@ -244,7 +245,7 @@ Frontend should be available at: http://localhost:5173
 1. **Navigate to Register Page**: http://localhost:5173/register
 2. **Fill Registration Form**:
    - Email: `test@example.com`
-   - Password: `TestPass123!`
+   - Password: `<your-generated-customer-password>`
    - First Name: `Test`
    - Last Name: `User`
 3. **Submit Form**
@@ -323,7 +324,7 @@ Frontend should be available at: http://localhost:5173
 curl -X POST http://localhost:3000/api/v1/auth/login \
   -H "Content-Type: application/json" \
   -d '{
-    "email": "admin@bakery.com",
+    "email": "admin@bakery.example.com",
     "password": "wrongpassword"
   }'
 ```
@@ -336,7 +337,7 @@ for i in {1..6}; do
   curl -X POST http://localhost:3000/api/v1/auth/login \
     -H "Content-Type: application/json" \
     -d '{
-      "email": "admin@bakery.com",
+      "email": "admin@bakery.example.com",
       "password": "wrongpassword"
     }'
 done
@@ -383,8 +384,8 @@ scenarios:
       - post:
           url: "/api/v1/auth/login"
           json:
-            email: "admin@bakery.com"
-            password: "AdminPass123!"
+            email: "admin@bakery.example.com"
+            password: "<your-generated-admin-password>"
 EOF
 
 # Run load test

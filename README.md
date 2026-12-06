@@ -1,6 +1,20 @@
 # Bakery CMS
 
-A comprehensive Content Management System for bakery businesses, built with modern TypeScript stack for both backend and frontend.
+**Demo video:** _coming soon_
+
+Small bakeries often take orders through phone calls and chat apps, then keep
+their menu in one place and their orders in another. Bakery CMS puts both in
+one system. The owner or admin publishes products from an admin app, and
+customers browse the catalog on a bilingual (Vietnamese/English) storefront and
+reach the bakery through its contact options. Staff then record each order as a
+draft in the admin app and follow it from there.
+
+- **Admin:** manages products, prices and publishing.
+- **Staff:** creates and tracks orders for customers.
+- **Customer:** browses the storefront catalog and contacts the bakery.
+
+The stack is TypeScript end to end: an Express + Sequelize API on MySQL, a
+React admin app and a Next.js storefront.
 
 ## 🏗️ Project Structure
 
@@ -66,65 +80,65 @@ Next.js application for customer-facing online sales:
 
 ### Prerequisites
 
-- Node.js 18+ or 20+
-- Yarn package manager
+- Node.js 20 (see `.nvmrc`)
+- Yarn Classic
 - MySQL/MariaDB database
 
 ### Installation
 
 1. **Clone the repository**
 ```bash
-git clone <your-repo-url>
+git clone https://github.com/ngothuonghoanganh/bakery-cms.git
 cd bakery-cms
 ```
 
 2. **Install all dependencies (Recommended - from root)**
 ```bash
-yarn install:all
+yarn install --frozen-lockfile
 ```
 
-**OR install individually:**
-
-```bash
-# Backend
-cd bakery-cms-api
-yarn install
-
-# Frontend  
-cd bakery-cms-web
-yarn install
-```
+The root install covers the API, admin and storefront workspaces. Run the
+remaining commands from the repository root unless a step says otherwise.
 
 ### Configuration
 
 1. **Backend setup**
 ```bash
-cd bakery-cms-api
-cp .env.example .env
-# Edit .env with your database credentials
+cp bakery-cms-api/.env.example bakery-cms-api/.env
+# Configure the disposable local database and generate the secrets below
 ```
 
-2. **Frontend setup**
+2. **Admin and storefront setup**
 ```bash
-cd bakery-cms-web
-cp .env.example .env
-# Edit .env if needed (API URL defaults to http://localhost:3000/api/v1)
+cp bakery-cms-web/.env.example bakery-cms-web/.env.local
+cp bakery-storefront-web/.env.example bakery-storefront-web/.env.local
+# Set VITE_API_BASE_URL and NEXT_PUBLIC_API_BASE_URL to http://localhost:3000/api/v1
+# Set NEXT_PUBLIC_SITE_URL to http://localhost:4000
 ```
 
 ### Database Setup
 
-```bash
-cd bakery-cms-api
-# Run migrations
-yarn migrate
+Create a fresh local database for this demo. The legacy enum migration clears
+existing rows before changing the schema, so use a disposable database. In
+`bakery-cms-api/.env`, set `ADMIN_EMAIL` (for example
+`admin@bakery.example.com`), `ADMIN_PASSWORD`, `JWT_SECRET` and
+`JWT_REFRESH_SECRET`. Generate a different value for each password or secret
+with `openssl rand -base64 24`. The seed skips account creation if both admin
+variables are blank. Test users require a separate explicit opt-in and a local
+loopback database in development or test.
 
-# Seed sample data (optional)
-yarn seed
+If you previously ran the old account seeds on a shared database, check for
+those accounts and reset their passwords or disable them before exposing it.
+
+```bash
+yarn build:api
+# Run migrations, then seed sample products and the configured admin
+(cd bakery-cms-api && yarn migrate && yarn seed)
 ```
 
 ### Running the Applications
 
-**Option 1: Run both servers from root (Recommended)**
+**Option 1: Run all three applications from the root (recommended)**
 ```bash
 yarn dev
 ```
@@ -134,25 +148,16 @@ yarn dev
 **Start Backend** (runs on http://localhost:3000):
 ```bash
 yarn dev:api
-# OR
-cd bakery-cms-api
-yarn dev
 ```
 
 **Start Frontend** (runs on http://localhost:5173):
 ```bash
 yarn dev:web
-# OR
-cd bakery-cms-web
-yarn dev
 ```
 
 **Start Storefront** (runs on http://localhost:4000):
 ```bash
 yarn dev:storefront
-# OR
-cd bakery-storefront-web
-yarn dev
 ```
 
 ### Available Root Commands

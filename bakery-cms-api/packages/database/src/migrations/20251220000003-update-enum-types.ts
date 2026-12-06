@@ -1,10 +1,9 @@
 /**
- * Migration: Convert enum constraints to VARCHAR and clean/reseed data
+ * Migration: Convert enum constraints to VARCHAR and clean legacy data
  * Enum validation will be handled in application code instead of database constraints
  */
 
 import { QueryInterface } from 'sequelize';
-import * as bcrypt from 'bcrypt';
 
 export const up = async (queryInterface: QueryInterface): Promise<void> => {
   // 1. Clean all existing data (cascade delete)
@@ -161,56 +160,6 @@ export const up = async (queryInterface: QueryInterface): Promise<void> => {
   );
   
   console.log('✓ Converted users columns to VARCHAR');
-
-  // 9. Seed admin user
-  console.log('Seeding admin user...');
-  const adminPasswordHash = await bcrypt.hash('AdminPass123!', 10);
-  
-  await queryInterface.bulkInsert('users', [
-    {
-      email: 'admin@bakery.com',
-      password_hash: adminPasswordHash,
-      first_name: 'System',
-      last_name: 'Administrator',
-      role: 'admin',
-      status: 'active',
-      provider: 'local',
-      email_verified_at: new Date(),
-      created_at: new Date(),
-      updated_at: new Date(),
-    },
-  ]);
-  
-  console.log('✓ Created admin user (email: admin@bakery.com, password: AdminPass123!)');
-
-
-  // 10. Seed sample customer
-  console.log('Seeding customer user...');
-  const customerPasswordHash = await bcrypt.hash('Customer@123', 10);
-  
-  await queryInterface.bulkInsert('users', [
-    {
-      email: 'customer@example.com',
-      password_hash: customerPasswordHash,
-      first_name: 'John',
-      last_name: 'Doe',
-      role: 'customer',
-      status: 'active',
-      provider: 'local',
-      email_verified_at: new Date(),
-      created_at: new Date(),
-      updated_at: new Date(),
-    },
-  ]);
-  
-  console.log('✓ Created customer user (email: customer@example.com, password: Customer@123)');
-
-
-
-  console.log('\n✅ Migration completed successfully!');
-  console.log('\n📋 Test accounts:');
-  console.log('  Admin: admin@bakery.com / AdminPass123!');
-  console.log('  Customer: customer@example.com / Customer@123');
 };
 
 export const down = async (queryInterface: QueryInterface): Promise<void> => {

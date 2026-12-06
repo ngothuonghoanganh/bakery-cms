@@ -108,9 +108,9 @@ JWT_EXPIRES_IN=365d
 JWT_REFRESH_SECRET=your_refresh_secret
 JWT_REFRESH_EXPIRES_IN=730d
 
-# Admin User (for seeding)
-ADMIN_EMAIL=admin@bakery.com
-ADMIN_PASSWORD=AdminPass123!
+# Optional admin bootstrap. Supply both values in your local .env.
+ADMIN_EMAIL=
+ADMIN_PASSWORD=
 ADMIN_FIRST_NAME=Admin
 ADMIN_LAST_NAME=User
 

@@ -46,6 +46,7 @@ import type { ColumnsType } from 'antd/es/table';
 import { formatCurrency, formatDateTime } from '../../utils/format.utils';
 import {
   calculateOrderItemSubtotal,
+  formatSaleQuantity,
   getSaleUnitPriceSuffix,
 } from '../../utils/sale-unit.utils';
 
@@ -210,7 +211,7 @@ const formatBillProductName = (item: OrderBillSnapshot['items'][number]): string
   item.productName?.trim() || 'Unknown Product';
 
 const formatBillItemQuantity = (item: OrderBillSnapshot['items'][number]): string =>
-  item.saleUnitType === SaleUnitType.WEIGHT ? `${item.quantity} g` : `${item.quantity} cái`;
+  formatSaleQuantity(Number(item.quantity), item.saleUnitType);
 
 const formatBillItemUnitPrice = (
   item: OrderBillSnapshot['items'][number],

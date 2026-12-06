@@ -15,11 +15,12 @@ import * as dotenv from 'dotenv';
 dotenv.config();
 
 export const up = async (queryInterface: QueryInterface): Promise<void> => {
-  // Only run in development/test environments
-  const nodeEnv = process.env['NODE_ENV'] || 'development';
-  if (nodeEnv === 'production') {
-    console.log('Skipping OAuth test users seeder in production environment');
+  const environment = process.env['NODE_ENV'];
+  if ((environment !== 'development' && environment !== 'test') || process.env['SEED_DEMO_USERS'] !== 'true') {
     return;
+  }
+  if (!['localhost', '127.0.0.1', '::1'].includes(queryInterface.sequelize.config.host ?? '')) {
+    throw new Error('OAuth test users require an isolated loopback database.');
   }
 
   // Test users data
@@ -89,10 +90,22 @@ export const up = async (queryInterface: QueryInterface): Promise<void> => {
 };
 
 export const down = async (queryInterface: QueryInterface): Promise<void> => {
-  // Remove OAuth test users
-  await queryInterface.bulkDelete('users', {
-    email: ['google.test@example.com', 'facebook.test@example.com'],
-  });
+  const environment = process.env['NODE_ENV'];
+  if ((environment !== 'development' && environment !== 'test') || process.env['SEED_DEMO_USERS'] !== 'true') {
+    return;
+  }
+  if (!['localhost', '127.0.0.1', '::1'].includes(queryInterface.sequelize.config.host ?? '')) {
+    throw new Error('OAuth test users require an isolated loopback database.');
+  }
 
-  console.log('OAuth test users removed');
+  await queryInterface.bulkDelete('users', {
+    email: 'google.test@example.com',
+    provider: 'google',
+    provider_id: 'google_test_id_123456789',
+  });
+  await queryInterface.bulkDelete('users', {
+    email: 'facebook.test@example.com',
+    provider: 'facebook',
+    provider_id: 'facebook_test_id_987654321',
+  });
 };
