@@ -4,6 +4,11 @@
 
 export const en = {
   common: {
+    menuGroups: {
+      sales: 'Sales',
+      catalog: 'Catalog',
+      inventory: 'Inventory',
+    },
     // Actions
     actions: {
       save: 'Save',
@@ -148,6 +153,11 @@ export const en = {
       noAccount: "Don't have an account?",
       register: 'Register now',
       error: 'Invalid email or password',
+      failedTitle: 'Sign-in failed',
+      tooManyAttemptsTitle: 'Too many attempts',
+      tooManyAttemptsBody: 'The server is temporarily rejecting requests. Wait a few minutes and try again.',
+      networkErrorTitle: 'Cannot reach the server',
+      networkErrorBody: 'Check that the API is running and that this page address matches the API CORS_ORIGIN.',
       continueWithGoogle: 'Continue with Google',
       continueWithFacebook: 'Continue with Facebook',
       orSignInWithEmail: 'or sign in with email',
@@ -219,6 +229,26 @@ export const en = {
 
   // Products namespace
   products: {
+    quick: {
+      missingImagesTitle: '{{count}} products on this page have no photo',
+      missingImagesBody: 'On the storefront, cards without a photo look like placeholders. Add one real photo per item before sharing the link.',
+      selected: '{{count}} selected',
+      showOnWeb: 'Show on storefront',
+      hideFromWeb: 'Hide from storefront',
+      markOutOfStock: 'Mark out of stock',
+      markAvailable: 'Mark available',
+      deleteSelected: 'Delete',
+      deleteSelectedConfirm: 'Delete {{count}} selected products?',
+      clearSelection: 'Clear',
+      toggleWebAria: 'Show {{name}} on storefront',
+      updated: 'Product updated',
+      bulkUpdated: 'Updated {{count}} products',
+      bulkDeleted: 'Deleted {{count}} products',
+      moreActions: 'More actions',
+      onWeb: 'On storefront',
+      product: 'Product',
+      viewDetail: 'View details',
+    },
     title: 'Products',
     subtitle: 'Manage product catalog',
     add: 'Add Product',
@@ -365,6 +395,36 @@ export const en = {
 
   // Orders namespace
   orders: {
+    overview: {
+      createdAt: 'Created {{time}}',
+      progress: 'Order progress',
+      steps: {
+        draft: 'Draft',
+        confirmed: 'Confirmed',
+        paid: 'Paid',
+      },
+      stepHints: {
+        draft: 'Stock not deducted, still editable',
+        confirmed: 'Agreed, waiting for payment',
+        paid: 'Fully paid',
+      },
+      cancelledNotice: 'This order was cancelled.',
+      refundPendingNotice: 'A refund is pending for this order.',
+      refundedNotice: 'This order was refunded.',
+      customer: 'Customer',
+      noCustomer: 'Walk-in customer, no details',
+      call: 'Call',
+      copy: 'Copy',
+      copied: 'Phone number copied',
+      deliverTo: 'Deliver to',
+      payment: 'Payment',
+      amountDue: 'Order total',
+      moreActions: 'More actions',
+      items: 'Items',
+      subtotal: 'Subtotal',
+      notes: 'Notes',
+      details: 'Other details',
+    },
     title: 'Orders',
     subtitle: 'Manage orders',
     add: 'Create Order',
@@ -372,6 +432,10 @@ export const en = {
     delete: 'Delete Order',
     deleteConfirm: 'Are you sure you want to delete this order?',
     form: {
+      summary: 'Order summary',
+      draftNoticeTitle: 'The order is saved as a draft',
+      draftNoticeBody: 'Stock is not deducted and you can still edit it. Confirm it from the order page once the customer agrees.',
+      outOfStock: 'out of stock',
       createTitle: 'Create New Order',
       editTitle: 'Edit Order',
       customer: 'Customer',

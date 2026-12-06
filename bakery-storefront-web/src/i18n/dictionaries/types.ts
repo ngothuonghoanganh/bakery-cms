@@ -50,6 +50,28 @@ export type Dictionary = {
     contactTitle: string;
     hoursTitle: string;
   };
+  home: {
+    openToday: string;
+    todayTitle: string;
+    todayNote: string;
+    breadsHeading: string;
+    sweetsHeading: string;
+    availableShort: string;
+    soldOutToday: string;
+    preorder: string;
+    callToOrder: string;
+    allCategories: string;
+    filterLabel: string;
+    askStore: string;
+    cakeSteps: [string, string, string];
+    visitTitle: string;
+    addressLabel: string;
+    phoneLabel: string;
+    hoursLabel: string;
+    callStore: string;
+    directions: string;
+    howToGetIt: string;
+  };
   seo: {
     homeTitle: string;
     homeDescription: string;

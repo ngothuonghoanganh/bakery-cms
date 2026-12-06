@@ -20,6 +20,8 @@ export type ApiProduct = {
   saleUnitType: 'piece' | 'weight';
   category: string | null;
   status: string;
+  /** 'ready-to-sell' | 'made-to-order' | 'both' */
+  businessType?: string;
   imageUrl: string | null;
   imageFileId?: string | null;
   imageFile?: ApiFile | null;

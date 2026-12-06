@@ -13,6 +13,12 @@ export interface ProductTableProps {
   onDelete: (id: string) => void;
   onView: (id: string) => void;
   onTableChange?: (pagination: any, filters: any, sorter: any) => void;
+  /** Toggle storefront visibility from the table. */
+  onTogglePublished?: (product: Product, isPublished: boolean) => void;
+  /** Product ids with an update in flight. */
+  updatingIds?: readonly string[];
+  selectedRowKeys?: readonly string[];
+  onSelectionChange?: (ids: string[]) => void;
 }
 
 export type ProductColumn = ColumnsType<Product>;

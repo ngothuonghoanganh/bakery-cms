@@ -28,6 +28,7 @@ export const LoginPage: React.FC = () => {
   const { login, isLoading } = useAuthStore();
   const { loginWithOAuth, isLoading: oauthLoading } = useOAuth();
   const [error, setError] = useState<string | null>(null);
+  const [errorTitle, setErrorTitle] = useState<string>('');
 
   // Get redirect path from location state
   const from = (location.state as LocationState)?.from?.pathname || '/';
@@ -44,11 +45,23 @@ export const LoginPage: React.FC = () => {
       });
       navigate(from, { replace: true });
     } catch (err: any) {
-      const errorMessage =
+      const status: number | undefined = err.response?.status;
+      if (status === 429) {
+        setErrorTitle(t('auth.login.tooManyAttemptsTitle'));
+        setError(t('auth.login.tooManyAttemptsBody'));
+        return;
+      }
+      if (!err.response) {
+        setErrorTitle(t('auth.login.networkErrorTitle'));
+        setError(t('auth.login.networkErrorBody'));
+        return;
+      }
+      setErrorTitle(status === 401 ? t('auth.login.error') : t('auth.login.failedTitle'));
+      setError(
         err.response?.data?.error?.message ||
-        err.message ||
-        'Login failed. Please check your credentials.';
-      setError(errorMessage);
+          err.message ||
+          'Login failed. Please check your credentials.'
+      );
     }
   };
 
@@ -65,6 +78,7 @@ export const LoginPage: React.FC = () => {
         err.response?.data?.error?.message ||
         err.message ||
         `${provider} login failed. Please try again.`;
+      setErrorTitle(t('auth.login.failedTitle'));
       setError(errorMessage);
     }
   };
@@ -96,7 +110,7 @@ export const LoginPage: React.FC = () => {
 
         {error && (
           <Alert
-            message={t('auth.login.error')}
+            message={errorTitle || t('auth.login.error')}
             description={error}
             type="error"
             closable

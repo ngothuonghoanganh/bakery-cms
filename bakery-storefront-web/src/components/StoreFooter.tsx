@@ -1,4 +1,5 @@
 import type { Dictionary } from '@/i18n/dictionaries/types';
+import { toMapsHref, toTelHref } from '@/lib/product-display';
 
 type StoreFooterProps = {
   dictionary: Dictionary;
@@ -22,23 +23,37 @@ export const StoreFooter = ({
 
   return (
     <footer className="store-footer" id="contact">
-      <div className="footer-brand">
-        <h3>{resolvedStoreName}</h3>
-        <p>{resolvedAddress}</p>
-      </div>
-
-      <div className="footer-meta">
-        <div className="footer-meta-item">
-          <h4>{dictionary.footer.contactTitle}</h4>
-          <p>{resolvedPhone}</p>
+      <div className="store-footer-inner">
+        <div className="footer-contact">
+          <h2>{dictionary.home.visitTitle}</h2>
+          <dl className="footer-facts">
+            <dt>{dictionary.home.addressLabel}</dt>
+            <dd>{resolvedAddress}</dd>
+            <dt>{dictionary.home.phoneLabel}</dt>
+            <dd>
+              <a href={toTelHref(resolvedPhone)}>{resolvedPhone}</a>
+            </dd>
+            <dt>{dictionary.home.hoursLabel}</dt>
+            <dd>{resolvedHours}</dd>
+          </dl>
+          <div className="footer-actions">
+            <a href={toTelHref(resolvedPhone)} className="btn-accent">
+              {dictionary.home.callStore}
+            </a>
+            <a
+              href={toMapsHref(resolvedAddress)}
+              className="btn-outline-light"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              {dictionary.home.directions}
+            </a>
+          </div>
         </div>
-        <div className="footer-meta-item">
-          <h4>{dictionary.footer.hoursTitle}</h4>
-          <p>{resolvedHours}</p>
-        </div>
       </div>
-
-      <small className="footer-note">© {new Date().getFullYear()} {resolvedStoreName}</small>
+      <small className="footer-note">
+        © {new Date().getFullYear()} {resolvedStoreName}
+      </small>
     </footer>
   );
 };

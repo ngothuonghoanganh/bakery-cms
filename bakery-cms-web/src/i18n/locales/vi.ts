@@ -5,6 +5,11 @@
 
 export const vi = {
   common: {
+    menuGroups: {
+      sales: 'Bán hàng',
+      catalog: 'Thực đơn',
+      inventory: 'Kho',
+    },
     // Actions
     actions: {
       save: 'Lưu',
@@ -149,6 +154,11 @@ export const vi = {
       noAccount: 'Chưa có tài khoản?',
       register: 'Đăng ký ngay',
       error: 'Email hoặc mật khẩu không đúng',
+      failedTitle: 'Không đăng nhập được',
+      tooManyAttemptsTitle: 'Thử quá nhiều lần',
+      tooManyAttemptsBody: 'Máy chủ tạm chặn yêu cầu vì quá nhiều lượt gọi. Vui lòng chờ vài phút rồi thử lại.',
+      networkErrorTitle: 'Không kết nối được máy chủ',
+      networkErrorBody: 'Kiểm tra API đang chạy và địa chỉ trang có khớp với CORS_ORIGIN của API.',
       continueWithGoogle: 'Tiếp tục với Google',
       continueWithFacebook: 'Tiếp tục với Facebook',
       orSignInWithEmail: 'hoặc đăng nhập bằng email',
@@ -220,6 +230,26 @@ export const vi = {
 
   // Products namespace
   products: {
+    quick: {
+      missingImagesTitle: '{{count}} sản phẩm trên trang này chưa có ảnh',
+      missingImagesBody: 'Trên web bán hàng, thẻ không ảnh trông như hàng mẫu. Thêm một ảnh thật cho mỗi món trước khi chia sẻ link.',
+      selected: 'Đã chọn {{count}}',
+      showOnWeb: 'Hiện trên web',
+      hideFromWeb: 'Ẩn khỏi web',
+      markOutOfStock: 'Đánh dấu hết hàng',
+      markAvailable: 'Đánh dấu còn hàng',
+      deleteSelected: 'Xóa',
+      deleteSelectedConfirm: 'Xóa {{count}} sản phẩm đã chọn?',
+      clearSelection: 'Bỏ chọn',
+      toggleWebAria: 'Hiện {{name}} trên web',
+      updated: 'Đã cập nhật sản phẩm',
+      bulkUpdated: 'Đã cập nhật {{count}} sản phẩm',
+      bulkDeleted: 'Đã xóa {{count}} sản phẩm',
+      moreActions: 'Thao tác khác',
+      onWeb: 'Trên web',
+      product: 'Sản phẩm',
+      viewDetail: 'Xem chi tiết',
+    },
     title: 'Sản phẩm',
     subtitle: 'Quản lý danh sách sản phẩm',
     add: 'Thêm sản phẩm',
@@ -366,6 +396,36 @@ export const vi = {
 
   // Orders namespace
   orders: {
+    overview: {
+      createdAt: 'Tạo lúc {{time}}',
+      progress: 'Tiến trình đơn',
+      steps: {
+        draft: 'Nháp',
+        confirmed: 'Đã xác nhận',
+        paid: 'Đã thanh toán',
+      },
+      stepHints: {
+        draft: 'Chưa trừ kho, còn sửa được',
+        confirmed: 'Đã chốt, chờ thu tiền',
+        paid: 'Đã thu đủ',
+      },
+      cancelledNotice: 'Đơn đã bị hủy.',
+      refundPendingNotice: 'Đơn đang chờ hoàn tiền.',
+      refundedNotice: 'Đơn đã được hoàn tiền.',
+      customer: 'Khách hàng',
+      noCustomer: 'Khách lẻ, chưa có thông tin',
+      call: 'Gọi',
+      copy: 'Sao chép',
+      copied: 'Đã sao chép số điện thoại',
+      deliverTo: 'Giao tới',
+      payment: 'Thanh toán',
+      amountDue: 'Tổng đơn',
+      moreActions: 'Thao tác khác',
+      items: 'Món trong đơn',
+      subtotal: 'Tạm tính',
+      notes: 'Ghi chú',
+      details: 'Thông tin khác',
+    },
     title: 'Đơn hàng',
     subtitle: 'Quản lý đơn hàng',
     add: 'Tạo đơn hàng',
@@ -373,6 +433,10 @@ export const vi = {
     delete: 'Xóa đơn hàng',
     deleteConfirm: 'Bạn có chắc chắn muốn xóa đơn hàng này?',
     form: {
+      summary: 'Tóm tắt đơn',
+      draftNoticeTitle: 'Đơn được lưu ở trạng thái Nháp',
+      draftNoticeBody: 'Chưa trừ kho và vẫn sửa được. Xác nhận đơn ở trang chi tiết khi khách đã chốt.',
+      outOfStock: 'hết hàng',
       createTitle: 'Tạo đơn hàng mới',
       editTitle: 'Sửa đơn hàng',
       customer: 'Khách hàng',
