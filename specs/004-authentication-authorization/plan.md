@@ -689,45 +689,7 @@ export const down = async (queryInterface: QueryInterface): Promise<void> => {
 ```
 
 #### 2.4 Admin User Seeder
-```typescript
-// packages/database/src/seeders/admin-user.seeder.ts
-import { QueryInterface } from 'sequelize';
-import * as bcrypt from 'bcrypt';
-import { v4 as uuidv4 } from 'uuid';
-
-export const up = async (queryInterface: QueryInterface): Promise<void> => {
-  const now = new Date();
-  const adminUserId = uuidv4();
-  const hashedPassword = await bcrypt.hash('AdminPass123!', 12);
-
-  await queryInterface.bulkInsert('users', [
-    {
-      id: adminUserId,
-      email: 'admin@bakery.com',
-      password_hash: hashedPassword,
-      first_name: 'Admin',
-      last_name: 'User',
-      role: 'admin',
-      status: 'active',
-      provider: 'local',
-      provider_id: null,
-      email_verified_at: now,
-      last_login_at: null,
-      login_attempts: 0,
-      locked_until: null,
-      created_at: now,
-      updated_at: now,
-      deleted_at: null,
-    },
-  ]);
-};
-
-export const down = async (queryInterface: QueryInterface): Promise<void> => {
-  await queryInterface.bulkDelete('users', {
-    email: 'admin@bakery.com'
-  });
-};
-```
+The [administrator seeder](../../bakery-cms-api/packages/database/src/seeders/20251217000001-create-admin-user.ts) reads `ADMIN_EMAIL` and `ADMIN_PASSWORD`. For local setup, use a test email and generate a unique password with `openssl rand -base64 24`. The seeder leaves existing accounts in place. Migrations do not create login accounts.
 
 ### Step 3: Frontend Data Types and Services
 
@@ -1379,7 +1341,7 @@ describe('AuthService', () => {
   describe('login', () => {
     it('should login with valid credentials', async () => {
       // Arrange
-      const loginData = { email: 'test@example.com', password: 'TestPass123!' };
+      const loginData = { email: 'test@example.com', password: 'FixtureOnly!970' };
       const mockUser = createMockUser({ email: 'test@example.com', status: UserStatus.ACTIVE });
       
       mockUserRepo.findByEmail.mockResolvedValue(mockUser);
@@ -1531,12 +1493,12 @@ describe('LoginForm', () => {
       target: { value: 'test@example.com' }
     });
     fireEvent.change(screen.getByLabelText(/password/i), {
-      target: { value: 'TestPass123!' }
+      target: { value: 'FixtureOnly!970' }
     });
     fireEvent.click(screen.getByRole('button', { name: /sign in/i }));
 
     await waitFor(() => {
-      expect(mockLogin).toHaveBeenCalledWith('test@example.com', 'TestPass123!', false);
+      expect(mockLogin).toHaveBeenCalledWith('test@example.com', 'FixtureOnly!970', false);
     });
     
     await waitFor(() => {

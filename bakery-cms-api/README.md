@@ -128,7 +128,7 @@ DB_PASSWORD=your_password
 DB_SSL=false
 
 # JWT
-JWT_SECRET=your_jwt_secret_key_here
+JWT_SECRET=
 JWT_EXPIRES_IN=7d
 
 # API
@@ -302,14 +302,14 @@ GET    /health                 # Health check endpoint
 Required environment variables:
 ```env
 # JWT Configuration
-JWT_SECRET=your_secret_key_min_32_chars
+JWT_SECRET=
 JWT_EXPIRES_IN=365d
-JWT_REFRESH_SECRET=your_refresh_secret
+JWT_REFRESH_SECRET=
 JWT_REFRESH_EXPIRES_IN=730d
 
 # Admin User (for seeding)
-ADMIN_EMAIL=admin@bakery.com
-ADMIN_PASSWORD=AdminPass123!
+ADMIN_EMAIL=
+ADMIN_PASSWORD=
 ADMIN_FIRST_NAME=Admin
 ADMIN_LAST_NAME=User
 
@@ -331,21 +331,26 @@ SMTP_PASSWORD=your_app_password
 
 ### Quick Start
 
-1. **Seed Admin User**:
+1. **Bootstrap an admin in a clean local database**. Set `ADMIN_EMAIL` and a
+   unique `ADMIN_PASSWORD` (at least 16 characters and at most 72 UTF-8 bytes)
+   in the ignored API `.env`. Use separate random values for `JWT_SECRET` and
+   `JWT_REFRESH_SECRET`. For example, run `openssl rand -base64 24` once
+   for each value.
    ```bash
-   yarn seed:admin
+   yarn seed
    ```
+   If both admin variables are blank, seeding skips the admin. To create test
+   users, explicitly set `SEED_DEMO_USERS=true` and a unique
+   `DEMO_USERS_PASSWORD` in an isolated development or test database on loopback.
+   Manage existing admin accounts explicitly. The undo command for the admin
+   seed preserves existing access.
 
-2. **Login as Admin**:
-   ```bash
-   curl -X POST http://localhost:3000/api/auth/login \
-     -H "Content-Type: application/json" \
-     -d '{"email":"admin@bakery.com","password":"AdminPass123!"}'
-   ```
+2. **Log in as admin** through the admin web app, using the admin credentials
+   you configured. The API login route is `POST /api/v1/auth/login`.
 
 3. **Use Access Token**:
    ```bash
-   curl http://localhost:3000/api/auth/admin/users \
+   curl http://localhost:3000/api/v1/auth/admin/users \
      -H "Authorization: Bearer YOUR_ACCESS_TOKEN"
    ```
 
