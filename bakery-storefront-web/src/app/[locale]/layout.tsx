@@ -65,6 +65,8 @@ export default async function LocaleLayout({
         storeName={storefrontContent.storeName}
         tagline={storefrontContent.tagline}
         logoUrl={storefrontContent.storeLogoUrl}
+        phone={storefrontContent.footerPhone}
+        hours={storefrontContent.footerHours}
       />
       <main className="site-main">{children}</main>
       <StoreFooter

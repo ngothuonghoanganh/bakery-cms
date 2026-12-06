@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { ProductGrid } from '@/components/ProductGrid';
@@ -6,6 +7,7 @@ import { getDictionary } from '@/i18n/getDictionary';
 import { fetchProducts } from '@/lib/api';
 import { buildMetadata } from '@/lib/metadata';
 import { getResolvedStorefrontContent } from '@/lib/storefront-content';
+import { getCategories } from '@/lib/product-display';
 
 export async function generateMetadata({
   params,
@@ -34,36 +36,57 @@ export async function generateMetadata({
 
 export default async function ProductsPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ locale: string }>;
+  searchParams: Promise<{ category?: string | string[] }>;
 }) {
   const { locale } = await params;
+  const { category } = await searchParams;
 
   if (!isLocale(locale)) {
     notFound();
   }
 
   const dictionary = getDictionary(locale);
-  const products = await fetchProducts();
-  const storefrontContent = await getResolvedStorefrontContent({
-    locale,
-    dictionary,
-  });
+  const [products, storefrontContent] = await Promise.all([
+    fetchProducts(100),
+    getResolvedStorefrontContent({ locale, dictionary }),
+  ]);
+  const categories = getCategories(products);
+  const requested = (Array.isArray(category) ? category[0] : category)?.trim().toLowerCase();
+  const activeCategory = categories.find((item) => item.toLowerCase() === requested) ?? null;
+  const visibleProducts = activeCategory
+    ? products.filter((product) => product.category?.trim().toLowerCase() === activeCategory.toLowerCase())
+    : products;
+  const menuPath = `/${locale}/products`;
 
   return (
     <section className="menu-page">
       <header className="menu-header">
-        <span>{dictionary.nav.menu}</span>
         <h1>{storefrontContent.productsSectionTitle}</h1>
         <p>{storefrontContent.productsSectionDescription}</p>
       </header>
 
-      <ProductGrid
-        locale={locale}
-        dictionary={dictionary}
-        products={products}
-        variant="catalog"
-      />
+      {categories.length > 1 && (
+        <nav className="category-filter" aria-label={dictionary.home.filterLabel}>
+          <Link href={menuPath} className="category-chip" aria-current={activeCategory ? undefined : 'page'}>
+            {dictionary.home.allCategories}
+          </Link>
+          {categories.map((item) => (
+            <Link
+              key={item}
+              href={`${menuPath}?category=${encodeURIComponent(item)}`}
+              className="category-chip"
+              aria-current={item === activeCategory ? 'page' : undefined}
+            >
+              {item}
+            </Link>
+          ))}
+        </nav>
+      )}
+
+      <ProductGrid locale={locale} dictionary={dictionary} products={visibleProducts} variant="catalog" />
     </section>
   );
 }

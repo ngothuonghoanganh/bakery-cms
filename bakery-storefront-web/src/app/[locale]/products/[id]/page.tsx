@@ -10,18 +10,7 @@ import { formatPrice } from '@/lib/format';
 import { buildMetadata } from '@/lib/metadata';
 import { normalizeStorefrontAssetUrl } from '@/lib/storefront-assets';
 import { getResolvedStorefrontContent } from '@/lib/storefront-content';
-
-const statusText = (status: string, availableText: string, outText: string): string => {
-  return status === 'available' ? availableText : outText;
-};
-
-const getPriceSuffix = (saleUnitType: 'piece' | 'weight', locale: string): string => {
-  if (saleUnitType === 'weight') {
-    return '/100g';
-  }
-
-  return locale === 'vi' ? '/cái' : '/piece';
-};
+import { getAvailability, getPriceSuffix, toTelHref } from '@/lib/product-display';
 
 const resolveDetailImageUrls = (
   product: Awaited<ReturnType<typeof fetchProductById>>
@@ -114,6 +103,8 @@ export default async function ProductDetailPage({
     .filter((item) => item.id !== id)
     .slice(0, 3);
   const detailImageUrls = resolveDetailImageUrls(product);
+  const availability = getAvailability(product, dictionary);
+  const phone = storefrontContent.footerPhone || dictionary.footer.phone;
 
   return (
     <>
@@ -136,31 +127,33 @@ export default async function ProductDetailPage({
 
             <div className="detail-meta">
               <strong>
-                {formatPrice(product.price, locale)} {getPriceSuffix(product.saleUnitType, locale)}
+                {formatPrice(product.price, locale)}
+                <small> {getPriceSuffix(product.saleUnitType, locale)}</small>
               </strong>
-              <span className={`status-badge ${product.status === 'available' ? 'available' : 'out'}`}>
-                {statusText(
-                  product.status,
-                  dictionary.products.available,
-                  dictionary.products.outOfStock
-                )}
-              </span>
+              <span className={`availability availability-${availability.tone}`}>{availability.label}</span>
             </div>
 
-            <div className="detail-support">
+            <dl className="detail-support">
               <div className="detail-support-item">
-                <span>{dictionary.footer.contactTitle}</span>
-                <strong>{storefrontContent.footerPhone}</strong>
+                <dt>{dictionary.home.phoneLabel}</dt>
+                <dd>{phone}</dd>
               </div>
               <div className="detail-support-item">
-                <span>{dictionary.footer.hoursTitle}</span>
-                <strong>{storefrontContent.footerHours}</strong>
+                <dt>{dictionary.home.hoursLabel}</dt>
+                <dd>{storefrontContent.footerHours}</dd>
               </div>
-            </div>
+            </dl>
 
-            <Link href={`/${locale}#contact`} className="btn-primary">
-              {dictionary.products.contactToOrder}
-            </Link>
+            <div className="hero-actions">
+              {phone && (
+                <a href={toTelHref(phone)} className="btn-primary">
+                  {dictionary.home.callToOrder}
+                </a>
+              )}
+              <Link href={`/${locale}#contact`} className="btn-outline">
+                {dictionary.products.contactToOrder}
+              </Link>
+            </div>
           </div>
         </div>
       </section>

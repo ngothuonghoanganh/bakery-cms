@@ -71,6 +71,10 @@ const resolveProductImageUrl = ({
   );
 };
 
+/** Older seed data stored enums as READY_TO_SELL / AVAILABLE; the app uses ready-to-sell / available. */
+const normalizeEnumValue = (value: string | undefined): string | undefined =>
+  value ? value.trim().toLowerCase().replace(/_/g, '-') : value;
+
 const normalizeProduct = (product: ApiProduct): ApiProduct => {
   const normalizedImages = normalizeProductImages(product.images);
   const normalizedImageFileUrl = normalizeStorefrontAssetUrl(product.imageFile?.url);
@@ -87,6 +91,8 @@ const normalizeProduct = (product: ApiProduct): ApiProduct => {
         }
       : product.imageFile,
     category: product.category ?? null,
+    status: normalizeEnumValue(product.status) ?? '',
+    businessType: normalizeEnumValue(product.businessType),
     images: normalizedImages,
   };
 };

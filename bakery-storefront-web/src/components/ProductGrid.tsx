@@ -2,6 +2,7 @@ import Link from 'next/link';
 import type { Locale } from '@/i18n/config';
 import type { Dictionary } from '@/i18n/dictionaries/types';
 import { formatPrice } from '@/lib/format';
+import { getAvailability, getPriceSuffix } from '@/lib/product-display';
 import type { ApiProduct } from '@/lib/types';
 
 type ProductGridProps = {
@@ -12,22 +13,7 @@ type ProductGridProps = {
   description?: string;
   showMenuLink?: boolean;
   variant?: 'featured' | 'catalog' | 'related';
-};
-
-const getStatusLabel = (status: string, dictionary: Dictionary): string => {
-  return status === 'available' ? dictionary.products.available : dictionary.products.outOfStock;
-};
-
-const getStatusClassName = (status: string): string => {
-  return status === 'available' ? 'status-badge available' : 'status-badge out';
-};
-
-const getPriceSuffix = (saleUnitType: ApiProduct['saleUnitType'], locale: Locale): string => {
-  if (saleUnitType === 'weight') {
-    return '/100g';
-  }
-
-  return locale === 'vi' ? '/cái' : '/piece';
+  headingLevel?: 'h1' | 'h2';
 };
 
 export const ProductGrid = ({
@@ -38,24 +24,22 @@ export const ProductGrid = ({
   description,
   showMenuLink,
   variant = 'catalog',
+  headingLevel = 'h2',
 }: ProductGridProps) => {
-  const showCategory = variant === 'catalog';
+  const Heading = headingLevel;
   const showDescription = variant !== 'related';
 
   return (
-    <section
-      className={`product-section product-section-${variant}`}
-      id={variant === 'featured' ? 'menu' : undefined}
-    >
+    <section className={`product-section product-section-${variant}`} id={variant === 'featured' ? 'menu' : undefined}>
       {(title || description || showMenuLink) && (
         <header className="section-heading">
           <div>
-            {title && <h2>{title}</h2>}
+            {title && <Heading>{title}</Heading>}
             {description && <p>{description}</p>}
           </div>
           {showMenuLink && (
             <Link href={`/${locale}/products`} className="text-link">
-              {dictionary.products.seeAll}
+              {dictionary.products.seeAll} →
             </Link>
           )}
         </header>
@@ -64,53 +48,48 @@ export const ProductGrid = ({
       {products.length === 0 ? (
         <p className="empty-state">{dictionary.products.empty}</p>
       ) : (
-        <div className={`product-grid product-grid-${variant}`}>
-          {products.map((product, index) => (
-            <article
-              key={product.id}
-              className={`product-card product-card-${variant}`}
-              style={{ animationDelay: `${Math.min(index * 70, 280)}ms` }}
-            >
-              <Link
-                href={`/${locale}/products/${product.id}`}
-                className="product-card-link"
-                aria-label={`${dictionary.products.viewDetail}: ${product.name}`}
-              >
-                <div className="product-image-wrap">
-                  {product.imageUrl ? (
-                    <img src={product.imageUrl} alt={product.name} className="product-image" loading="lazy" />
-                  ) : (
-                    <div className="product-image product-image-fallback" aria-hidden="true" />
-                  )}
-                </div>
+        <ul className={`product-grid product-grid-${variant}`}>
+          {products.map((product) => {
+            const availability = getAvailability(product, dictionary);
 
-                <div className="product-content">
-                  <div className="product-topline">
-                    {showCategory && product.category ? (
-                      <span className="product-category">{product.category}</span>
+            return (
+              <li key={product.id} className="product-card">
+                <Link href={`/${locale}/products/${product.id}`} className="product-card-link">
+                  <div className="product-image-wrap">
+                    {product.imageUrl ? (
+                      <img src={product.imageUrl} alt="" className="product-image" loading="lazy" />
                     ) : (
-                      <span className="product-spacer" aria-hidden="true" />
+                      <div className="product-image product-image-fallback" aria-hidden="true">
+                        <span>{product.category || product.name}</span>
+                      </div>
                     )}
-                    <span className={getStatusClassName(product.status)}>
-                      {getStatusLabel(product.status, dictionary)}
-                    </span>
                   </div>
 
-                  <div className="product-text">
-                    <h3>{product.name}</h3>
-                    {showDescription && product.description && <p>{product.description}</p>}
+                  <div className="product-content">
+                    <div className="product-titleline">
+                      <h3>{product.name}</h3>
+                      <strong className="product-price">
+                        {formatPrice(product.price, locale)}
+                        <small> {getPriceSuffix(product.saleUnitType, locale)}</small>
+                      </strong>
+                    </div>
+                    {showDescription && product.description && (
+                      <p className="product-description">{product.description}</p>
+                    )}
+                    <div className="product-footer">
+                      <span className={`availability availability-${availability.tone}`}>
+                        {availability.label}
+                      </span>
+                      <span className="product-more" aria-hidden="true">
+                        {dictionary.home.askStore} →
+                      </span>
+                    </div>
                   </div>
-
-                  <div className="product-footer">
-                    <strong>
-                      {formatPrice(product.price, locale)} {getPriceSuffix(product.saleUnitType, locale)}
-                    </strong>
-                  </div>
-                </div>
-              </Link>
-            </article>
-          ))}
-        </div>
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
       )}
     </section>
   );

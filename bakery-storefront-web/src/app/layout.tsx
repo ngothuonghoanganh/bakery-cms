@@ -1,20 +1,14 @@
 import type { Metadata } from 'next';
-import { Be_Vietnam_Pro, Lora } from 'next/font/google';
+import { Be_Vietnam_Pro } from 'next/font/google';
 import './globals.css';
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:4000';
 
-const displayFont = Lora({
-  subsets: ['latin', 'vietnamese'],
-  variable: '--font-display',
-  weight: ['500', '600', '700'],
-  display: 'swap',
-});
-
+// One family with full Vietnamese support; headings use its heavier weights.
 const bodyFont = Be_Vietnam_Pro({
   subsets: ['latin', 'vietnamese'],
   variable: '--font-body',
-  weight: ['400', '500', '600', '700'],
+  weight: ['400', '500', '600', '700', '800'],
   display: 'swap',
 });
 
@@ -34,9 +28,7 @@ type RootLayoutProps = {
 export default function RootLayout({ children }: RootLayoutProps) {
   return (
     <html lang="en" suppressHydrationWarning>
-      <body className={`${displayFont.variable} ${bodyFont.variable}`}>
-        <div className="bg-gradient-orb" aria-hidden="true" />
-        <div className="bg-grid" aria-hidden="true" />
+      <body className={bodyFont.variable}>
         {children}
       </body>
     </html>
